@@ -236,6 +236,7 @@ describe("SEO Pro Engine v1.6.0 (ssr-parity, onpage-rich, ai-geo)", () => {
     const headingAudit = onPage.audits.find((a) => a.id === "heading-hierarchy");
     expect(headingAudit?.score).toBe(0.5);
     expect(headingAudit?.details?.items).toHaveLength(1);
+    expect(Array.isArray(headingAudit?.details?.headings)).toBe(true);
 
     const ogAudit = onPage.audits.find((a) => a.id === "social-open-graph");
     expect(ogAudit?.score).toBe(0);

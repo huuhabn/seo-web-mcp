@@ -827,6 +827,10 @@ export async function evaluateOnPageRich(params: {
             type: "table",
             seoEvidenceType: "dom",
             renderOrigin: "ssr",
+            headings: [
+              { key: "node", valueType: "node", label: "Element" },
+              { key: "text", valueType: "text", label: "Issue" },
+            ],
             items: headingItems,
           },
         }
@@ -1021,6 +1025,10 @@ export async function evaluateOnPageRich(params: {
             type: "table",
             seoEvidenceType: "dom",
             renderOrigin: "ssr",
+            headings: [
+              { key: "node", valueType: "node", label: "Element" },
+              { key: "text", valueType: "text", label: "Issue" },
+            ],
             items: mediaItems,
           },
         }

@@ -52,6 +52,11 @@ export function mergeCustomEvaluationsIntoLhr(
     };
 
     for (const a of evalCat.audits) {
+      let details = a.details;
+      if (details?.type === "table" && !Array.isArray(details.headings)) {
+        details = { ...details, headings: [] };
+      }
+
       audits[a.id] = {
         id: a.id,
         title: a.title,
@@ -61,7 +66,7 @@ export function mergeCustomEvaluationsIntoLhr(
         ...(a.displayValue ? { displayValue: a.displayValue } : {}),
         ...(a.errorMessage ? { errorMessage: a.errorMessage } : {}),
         ...(a.renderOrigin ? { renderOrigin: a.renderOrigin } : {}),
-        ...(a.details ? { details: a.details } : {}),
+        ...(details ? { details } : {}),
       };
     }
   }

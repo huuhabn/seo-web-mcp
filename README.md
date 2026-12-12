@@ -73,7 +73,7 @@ Just pass a website address — even a bare domain like `ecocoir.vn` or `localho
 
 ```text
 /seo-audit ecocoir.vn
-/seo-optimize http://localhost:3000
+/seo-optimize localhost:3000
 /seo-wp-optimize ecocoir.vn
 /seo-gsc-fix ecocoir.vn
 ```
@@ -81,7 +81,7 @@ Just pass a website address — even a bare domain like `ecocoir.vn` or `localho
 ### Run CLI
 
 ```bash
-seo-web audit http://localhost:3000 --categories "seo,ssr-parity,onpage-rich,ai-geo" --min-score 85 --fail-on-critical
+seo-web audit localhost:3000
 seo-web inspect <auditId> schema-rich-results
 seo-web cwv http://localhost:3000 --network slow-4g --cpu 4 --inp --max-lcp 2500
 seo-web crawl https://example.com --max-pages 50 --concurrency 5 --fail-on-issues

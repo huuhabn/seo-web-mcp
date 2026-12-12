@@ -126,6 +126,7 @@ export type CustomAuditDetails =
       type: "table";
       seoEvidenceType?: "dom";
       renderOrigin?: RenderOrigin;
+      headings?: Array<{ key: string | null; valueType: string; label: string }>;
       items: DomEvidenceItem[];
     };
 
