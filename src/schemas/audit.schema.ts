@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ContentScoreOutputSchema } from "./content.schema.js";
 
 export const CategoryEnum = z.enum([
   "seo",
@@ -39,6 +40,17 @@ export const SeoAuditInputSchema = z.object({
   saveReport: z.boolean().default(true),
   noCache: z.boolean().default(false),
   outputDir: z.string().optional(),
+  keyword: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Optional primary target keyword to score the page's article/content SEO quality."),
+  lang: z
+    .string()
+    .min(2)
+    .max(10)
+    .optional()
+    .describe("Optional content language code (e.g., vi, en, ja) used when keyword is provided."),
 });
 
 export const AuditIssueSummarySchema = z.object({
@@ -90,6 +102,7 @@ export const SeoAuditOutputSchema = z.object({
       jsonReport: z.string(),
     })
     .optional(),
+  contentScore: ContentScoreOutputSchema.optional(),
 });
 
 export const InspectIssueInputSchema = z.object({

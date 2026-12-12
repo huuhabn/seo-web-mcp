@@ -126,6 +126,8 @@ export function createCliProgram(): Command {
     )
     .option("--min-score <score>", "Fail if SEO score is below threshold", "0")
     .option("--no-cache", "Bypass in-memory HTTP cache for robots.txt/llms.txt/og:image")
+    .option("-k, --keyword <keyword>", "Target keyword to also score page article/content SEO quality")
+    .option("--lang <lang>", "Content language code (vi, en, ja...) used with --keyword", "vi")
     .option(
       "--fail-on-critical",
       "Exit with code 1 if critical issues exist",
@@ -139,6 +141,8 @@ export function createCliProgram(): Command {
           mode: "navigation" | "snapshot";
           categories: string;
           minScore: string;
+          keyword?: string;
+          lang: string;
           failOnCritical: boolean;
           cache: boolean;
         }
@@ -163,6 +167,8 @@ export function createCliProgram(): Command {
                   maxIssues: 25,
                   saveReport: true,
                   noCache: opts.cache === false,
+                  keyword: opts.keyword,
+                  lang: opts.lang,
                 },
                 { onProgress: (msg) => progress.update(msg) }
               ),
@@ -973,7 +979,7 @@ export function createCliProgram(): Command {
                 competitorUrls,
               },
               (msg) => spinner.update(msg)
-            ),
+            ).finally(() => browserPool.close()),
           { quiet: isQuiet() }
         );
         printCliOutput(result, renderContentBriefUi, { json: isJson() });

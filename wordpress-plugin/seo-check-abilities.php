@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: SEO Check MCP Abilities
- * Description: Exposes scoped SEO repair abilities (Yoast, Rank Math, AIOSEO, SEOPress, 301 Redirects, Elementor/Gutenberg inspector, audit log, hardened transport) for WordPress MCP Adapter (WP 6.9+).
- * Version: 1.6.1
+ * Plugin Name: SEO Web MCP Abilities
+ * Description: Exposes scoped SEO repair, content publishing, and media abilities (Yoast, Rank Math, AIOSEO, SEOPress, 301 Redirects, Elementor/Gutenberg inspector, Media upload, Draft creation & approved Publish, audit log, hardened transport) for WordPress MCP Adapter (WP 6.9+).
+ * Version: 1.7.0
  */
 
 if (!defined('ABSPATH')) {
@@ -465,6 +465,296 @@ add_action('wp_abilities_api_init', function () {
             return [
                 'total'   => count($entries),
                 'entries' => array_slice($entries, 0, $limit),
+            ];
+        },
+        'meta' => ['mcp' => ['public' => true]],
+    ]);
+
+    // 7. Upload an image (base64 or remote URL) to WordPress Media Library with alt text
+    wp_register_ability('seo-fix/upload-media', [
+        'label'        => 'Upload Media Image with Alt Text',
+        'description'  => 'Uploads a base64-encoded image or remote image URL into the WordPress Media Library, sets _wp_attachment_image_alt, and records an audit log.',
+        'category'     => 'seo-fix',
+        'input_schema' => [
+            'type'       => 'object',
+            'required'   => ['filename'],
+            'properties' => [
+                'filename'    => ['type' => 'string', 'description' => 'Target filename (e.g., coir-mat-thumb.jpg)'],
+                'base64_data' => ['type' => 'string', 'description' => 'Base64-encoded image bytes (without or with data URI prefix)'],
+                'image_url'   => ['type' => 'string', 'description' => 'Alternative remote image URL to sideload'],
+                'alt_text'    => ['type' => 'string', 'description' => 'Descriptive SEO alt text'],
+                'title'       => ['type' => 'string', 'description' => 'Attachment title'],
+            ],
+        ],
+        'permission_callback' => fn() => current_user_can('upload_files'),
+        'execute_callback'    => function (array $input) {
+            if (!function_exists('wp_generate_attachment_metadata')) {
+                require_once ABSPATH . 'wp-admin/includes/image.php';
+                require_once ABSPATH . 'wp-admin/includes/file.php';
+                require_once ABSPATH . 'wp-admin/includes/media.php';
+            }
+
+            $filename = sanitize_file_name((string) ($input['filename'] ?? 'image.jpg'));
+            if ($filename === '') {
+                $filename = 'image-' . time() . '.jpg';
+            }
+
+            $attachment_id = 0;
+
+            if (!empty($input['base64_data'])) {
+                $raw = (string) $input['base64_data'];
+                if (preg_match('/^data:image\/[a-zA-Z0-9.+-]+;base64,/', $raw)) {
+                    $raw = preg_replace('/^data:image\/[a-zA-Z0-9.+-]+;base64,/', '', $raw);
+                }
+                $bytes = base64_decode($raw, true);
+                if ($bytes === false || $bytes === '') {
+                    return new WP_Error('invalid_base64', 'Invalid base64_data payload.', ['status' => 400]);
+                }
+
+                $upload = wp_upload_bits($filename, null, $bytes);
+                if (!empty($upload['error'])) {
+                    return new WP_Error('upload_failed', (string) $upload['error'], ['status' => 500]);
+                }
+
+                $filetype = wp_check_filetype($upload['file']);
+                $attachment_id = wp_insert_attachment([
+                    'post_mime_type' => $filetype['type'] ?: 'image/jpeg',
+                    'post_title'     => sanitize_text_field((string) ($input['title'] ?? pathinfo($filename, PATHINFO_FILENAME))),
+                    'post_content'   => '',
+                    'post_status'    => 'inherit',
+                ], $upload['file']);
+
+                if (is_wp_error($attachment_id)) {
+                    return $attachment_id;
+                }
+
+                $meta = wp_generate_attachment_metadata($attachment_id, $upload['file']);
+                if (is_array($meta)) {
+                    wp_update_attachment_metadata($attachment_id, $meta);
+                }
+            } elseif (!empty($input['image_url'])) {
+                $sideload = media_sideload_image(esc_url_raw((string) $input['image_url']), 0, sanitize_text_field((string) ($input['title'] ?? '')), 'id');
+                if (is_wp_error($sideload)) {
+                    return $sideload;
+                }
+                $attachment_id = (int) $sideload;
+            } else {
+                return new WP_Error('missing_media_source', 'Provide either base64_data or image_url.', ['status' => 400]);
+            }
+
+            $alt = sanitize_text_field((string) ($input['alt_text'] ?? ''));
+            if ($alt !== '') {
+                update_post_meta($attachment_id, '_wp_attachment_image_alt', $alt);
+            }
+
+            $source_url = wp_get_attachment_url($attachment_id);
+            seo_check_mcp_record_audit_log('upload-media', $attachment_id, [], [
+                'filename'   => $filename,
+                'alt_text'   => $alt,
+                'source_url' => $source_url,
+            ]);
+
+            return [
+                'attachment_id' => $attachment_id,
+                'source_url'    => $source_url,
+                'alt_text'      => $alt,
+            ];
+        },
+        'meta' => ['mcp' => ['public' => true]],
+    ]);
+
+    // 8. Create a Draft post/page with SEO metadata, featured thumbnail & Polylang language support
+    wp_register_ability('seo-fix/create-draft', [
+        'label'        => 'Create SEO Draft Post',
+        'description'  => 'Creates a new WordPress post/page strictly in draft status with SEO metadata (Rank Math/Yoast/AIOSEO/SEOPress), featured thumbnail, and optional Polylang language linking.',
+        'category'     => 'seo-fix',
+        'input_schema' => [
+            'type'       => 'object',
+            'required'   => ['title', 'content'],
+            'properties' => [
+                'title'                  => ['type' => 'string'],
+                'content'                => ['type' => 'string', 'description' => 'HTML or Gutenberg block content'],
+                'post_type'              => ['type' => 'string', 'enum' => ['post', 'page'], 'default' => 'post'],
+                'slug'                   => ['type' => 'string'],
+                'excerpt'                => ['type' => 'string'],
+                'lang'                   => ['type' => 'string', 'description' => 'Optional Polylang language code (e.g., en, ko, vi)'],
+                'translation_of_post_id' => ['type' => 'integer', 'description' => 'Optional source post ID to link Polylang translations'],
+                'featured_media_id'      => ['type' => 'integer', 'description' => 'Optional Media attachment ID for featured thumbnail'],
+                'seo_title'              => ['type' => 'string'],
+                'meta_desc'              => ['type' => 'string'],
+                'focus_keyword'          => ['type' => 'string'],
+                'canonical'              => ['type' => 'string'],
+            ],
+        ],
+        'permission_callback' => fn() => current_user_can('edit_posts'),
+        'execute_callback'    => function (array $input) {
+            $post_type = ($input['post_type'] ?? 'post') === 'page' ? 'page' : 'post';
+            $post_args = [
+                'post_title'   => sanitize_text_field((string) $input['title']),
+                'post_content' => wp_kses_post((string) $input['content']),
+                'post_status'  => 'draft',
+                'post_type'    => $post_type,
+            ];
+            if (!empty($input['slug'])) {
+                $post_args['post_name'] = sanitize_title((string) $input['slug']);
+            }
+            if (!empty($input['excerpt'])) {
+                $post_args['post_excerpt'] = sanitize_textarea_field((string) $input['excerpt']);
+            }
+
+            $post_id = wp_insert_post($post_args, true);
+            if (is_wp_error($post_id)) {
+                return $post_id;
+            }
+
+            if (!empty($input['featured_media_id'])) {
+                set_post_thumbnail($post_id, (int) $input['featured_media_id']);
+            }
+
+            // Polylang language & translation linking if installed
+            if (!empty($input['lang']) && function_exists('pll_set_post_language')) {
+                $lang = sanitize_key((string) $input['lang']);
+                pll_set_post_language($post_id, $lang);
+                if (!empty($input['translation_of_post_id']) && function_exists('pll_get_post_translations') && function_exists('pll_save_post_translations')) {
+                    $translations = pll_get_post_translations((int) $input['translation_of_post_id']);
+                    if (!is_array($translations)) {
+                        $translations = [];
+                    }
+                    $translations[$lang] = $post_id;
+                    pll_save_post_translations($translations);
+                }
+            }
+
+            // Apply SEO plugin metadata
+            $has_yoast    = defined('WPSEO_VERSION');
+            $has_rankmath = defined('RANK_MATH_VERSION');
+            $has_aioseo   = defined('AIOSEO_VERSION') || function_exists('aioseo');
+            $has_seopress = defined('SEOPRESS_VERSION');
+
+            if (!empty($input['seo_title'])) {
+                $val = sanitize_text_field((string) $input['seo_title']);
+                if ($has_yoast)    update_post_meta($post_id, '_yoast_wpseo_title', $val);
+                if ($has_rankmath) update_post_meta($post_id, 'rank_math_title', $val);
+                if ($has_aioseo)   update_post_meta($post_id, '_aioseo_title', $val);
+                if ($has_seopress) update_post_meta($post_id, '_seopress_titles_title', $val);
+            }
+            if (!empty($input['meta_desc'])) {
+                $val = sanitize_text_field((string) $input['meta_desc']);
+                if ($has_yoast)    update_post_meta($post_id, '_yoast_wpseo_metadesc', $val);
+                if ($has_rankmath) update_post_meta($post_id, 'rank_math_description', $val);
+                if ($has_aioseo)   update_post_meta($post_id, '_aioseo_description', $val);
+                if ($has_seopress) update_post_meta($post_id, '_seopress_titles_desc', $val);
+            }
+            if (!empty($input['focus_keyword'])) {
+                $val = sanitize_text_field((string) $input['focus_keyword']);
+                if ($has_yoast)    update_post_meta($post_id, '_yoast_wpseo_focuskw', $val);
+                if ($has_rankmath) update_post_meta($post_id, 'rank_math_focus_keyword', $val);
+            }
+            if (!empty($input['canonical'])) {
+                $url = esc_url_raw((string) $input['canonical']);
+                if ($has_yoast)    update_post_meta($post_id, '_yoast_wpseo_canonical', $url);
+                if ($has_rankmath) update_post_meta($post_id, 'rank_math_canonical_url', $url);
+                if ($has_aioseo)   update_post_meta($post_id, '_aioseo_canonical_url', $url);
+                if ($has_seopress) update_post_meta($post_id, '_seopress_robots_canonical', $url);
+            }
+
+            seo_check_mcp_record_audit_log('create-draft', $post_id, [], [
+                'title'     => $post_args['post_title'],
+                'post_type' => $post_type,
+                'status'    => 'draft',
+                'lang'      => $input['lang'] ?? null,
+            ]);
+
+            return [
+                'post_id'     => $post_id,
+                'status'      => 'draft',
+                'post_type'   => $post_type,
+                'lang'        => $input['lang'] ?? null,
+                'edit_url'    => get_edit_post_link($post_id, 'raw'),
+                'preview_url' => get_preview_post_link($post_id),
+            ];
+        },
+        'meta' => ['mcp' => ['public' => true]],
+    ]);
+
+    // 9. Publish approved draft post(s) after explicit user confirmation
+    wp_register_ability('seo-fix/publish-draft', [
+        'label'        => 'Publish Approved SEO Draft',
+        'description'  => 'Transitions approved draft/pending WordPress post(s) to published status, purges page cache, and records an audit log. Requires confirm_publish=true.',
+        'category'     => 'seo-fix',
+        'input_schema' => [
+            'type'       => 'object',
+            'required'   => ['confirm_publish'],
+            'properties' => [
+                'post_id'         => ['type' => 'integer', 'description' => 'Single draft post ID to publish'],
+                'post_ids'        => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Optional list of draft post IDs (e.g., multilingual translations) to publish'],
+                'confirm_publish' => ['type' => 'boolean', 'description' => 'Must be true after explicit user approval'],
+            ],
+        ],
+        'permission_callback' => fn() => current_user_can('publish_posts'),
+        'execute_callback'    => function (array $input) {
+            if (empty($input['confirm_publish'])) {
+                return new WP_Error(
+                    'publish_not_confirmed',
+                    'confirm_publish=true is required after explicit user approval.',
+                    ['status' => 400]
+                );
+            }
+
+            $ids = [];
+            if (!empty($input['post_id'])) {
+                $ids[] = (int) $input['post_id'];
+            }
+            if (!empty($input['post_ids']) && is_array($input['post_ids'])) {
+                foreach ($input['post_ids'] as $pid) {
+                    $ids[] = (int) $pid;
+                }
+            }
+            $ids = array_values(array_unique(array_filter($ids, fn($id) => $id > 0)));
+            if (empty($ids)) {
+                return new WP_Error('missing_post_id', 'Provide post_id or post_ids.', ['status' => 400]);
+            }
+
+            $published = [];
+            foreach ($ids as $pid) {
+                $post = get_post($pid);
+                if (!$post) {
+                    $published[] = ['post_id' => $pid, 'error' => 'Post not found'];
+                    continue;
+                }
+                $old_status = (string) $post->post_status;
+                if ($old_status === 'publish') {
+                    $published[] = [
+                        'post_id' => $pid,
+                        'status'  => 'publish',
+                        'url'     => get_permalink($pid),
+                        'note'    => 'Already published',
+                    ];
+                    continue;
+                }
+
+                $res = wp_update_post([
+                    'ID'          => $pid,
+                    'post_status' => 'publish',
+                ], true);
+                if (is_wp_error($res)) {
+                    $published[] = ['post_id' => $pid, 'error' => $res->get_error_message()];
+                    continue;
+                }
+
+                seo_check_mcp_record_audit_log('publish-draft', $pid, ['post_status' => $old_status], ['post_status' => 'publish']);
+                seo_check_mcp_purge_post_cache($pid);
+
+                $published[] = [
+                    'post_id' => $pid,
+                    'status'  => 'publish',
+                    'url'     => get_permalink($pid),
+                ];
+            }
+
+            return [
+                'total'     => count($published),
+                'published' => $published,
             ];
         },
         'meta' => ['mcp' => ['public' => true]],

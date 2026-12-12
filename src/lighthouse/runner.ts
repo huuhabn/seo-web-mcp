@@ -1,5 +1,6 @@
 import lighthouse, { generateReport, snapshot, type Flags } from "lighthouse";
 import { browserPool } from "../browser/browser-pool.js";
+import { scoreArticleContent } from "../content/scorer.js";
 import { normalizeTargetUrl } from "../crawl/url-utils.js";
 import { normalizeLhrToAuditOutput } from "../normalizer/lhr-normalizer.js";
 import {
@@ -120,6 +121,22 @@ export async function runSeoLighthouseAudit(
     siteType: seoPro.siteType,
     artifacts,
   });
+
+  if (input.keyword?.trim()) {
+    options?.onProgress?.(`Scoring page content for keyword "${input.keyword.trim()}"`);
+    const bodyContent =
+      prefetched.rawTrace.html ||
+      `<h1>${rendered.h1Text ?? ""}</h1>`;
+    const contentScore = scoreArticleContent({
+      keyword: input.keyword.trim(),
+      lang: input.lang ?? "vi",
+      title: rendered.title ?? "",
+      metaDescription: rendered.metaDescription ?? "",
+      content: bodyContent,
+      jsonLd: rendered.jsonLdScripts[0]?.raw,
+    });
+    return SeoAuditOutputSchema.parse({ ...output, contentScore });
+  }
 
   return SeoAuditOutputSchema.parse(output);
 }

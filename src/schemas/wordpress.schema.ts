@@ -14,6 +14,9 @@ export const WpRestToolInputSchema = z.object({
     "update-seo-meta",
     "update-media-alt",
     "inspect-blocks",
+    "create-draft",
+    "upload-media",
+    "publish-draft",
   ]),
   siteUrl: z
     .string()
@@ -46,6 +49,35 @@ export const WpRestToolInputSchema = z.object({
   metaDesc: z.string().max(200).optional(),
   canonical: z.string().url().optional(),
   altText: z.string().max(160).optional(),
+  title: z.string().max(200).optional().describe("Post title (for create-draft)."),
+  content: z.string().optional().describe("Post HTML or Markdown content (for create-draft)."),
+  slug: z.string().max(200).optional().describe("Optional URL slug (for create-draft)."),
+  excerpt: z.string().max(400).optional().describe("Optional excerpt (for create-draft)."),
+  lang: z
+    .string()
+    .min(2)
+    .max(10)
+    .optional()
+    .describe("Optional language code for Polylang/WPML (e.g., en, ko, vi)."),
+  featuredMediaId: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("Optional WordPress Media attachment ID for featured thumbnail (for create-draft)."),
+  filePath: z
+    .string()
+    .optional()
+    .describe("Local image file path to upload to WordPress Media Library (for upload-media)."),
+  mediaTitle: z
+    .string()
+    .max(200)
+    .optional()
+    .describe("Optional title for uploaded media (for upload-media)."),
+  confirmPublish: z
+    .boolean()
+    .optional()
+    .describe("Must be true after explicit user approval (for publish-draft)."),
 });
 
 export type WpRestToolInput = z.input<typeof WpRestToolInputSchema>;

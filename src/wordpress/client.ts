@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { DEFAULT_USER_AGENT } from "../crawl/url-utils.js";
 import {
   WpRestToolInputSchema,
@@ -244,6 +246,130 @@ export async function runWordPressRestAction(
       attachmentId: updated.id,
       altText: updated.alt_text,
       sourceUrl: updated.source_url,
+    };
+  }
+
+  if (input.action === "create-draft") {
+    if (!input.title || !input.content) {
+      throw new Error("title and content are required for action='create-draft'.");
+    }
+
+    const meta = buildSeoMetaPayload({
+      seoPlugin: input.seoPlugin,
+      seoTitle: input.seoTitle,
+      metaDesc: input.metaDesc,
+      canonical: input.canonical,
+    });
+
+    const payload: Record<string, unknown> = {
+      title: input.title,
+      content: input.content,
+      status: "draft",
+      ...(input.slug ? { slug: input.slug } : {}),
+      ...(input.excerpt ? { excerpt: input.excerpt } : {}),
+      ...(input.lang ? { lang: input.lang } : {}),
+      ...(input.featuredMediaId ? { featured_media: input.featuredMediaId } : {}),
+      ...(Object.keys(meta).length > 0 ? { meta } : {}),
+    };
+
+    const created = await wpFetchJson<WpRestPost>(
+      `${origin}/wp-json/wp/v2/${input.postType}`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+
+    return {
+      action: "create-draft",
+      postId: created.id,
+      postType: input.postType,
+      status: created.status ?? "draft",
+      slug: input.slug ?? null,
+      featuredMediaId: input.featuredMediaId ?? null,
+      link: created.link,
+      lang: input.lang ?? null,
+    };
+  }
+
+  if (input.action === "upload-media") {
+    if (!input.filePath) {
+      throw new Error("filePath is required for action='upload-media'.");
+    }
+    const buffer = await fs.readFile(input.filePath);
+    const filename = path.basename(input.filePath);
+    const ext = path.extname(filename).toLowerCase();
+    const contentType =
+      ext === ".png"
+        ? "image/png"
+        : ext === ".webp"
+          ? "image/webp"
+          : ext === ".gif"
+            ? "image/gif"
+            : "image/jpeg";
+
+    const auth = resolveWpAuthHeader();
+    const res = await fetch(`${origin}/wp-json/wp/v2/media`, {
+      method: "POST",
+      headers: {
+        "User-Agent": DEFAULT_USER_AGENT,
+        Accept: "application/json",
+        Authorization: auth,
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Type": contentType,
+      },
+      body: buffer,
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`WordPress Media upload HTTP ${res.status}: ${txt.slice(0, 260)}`);
+    }
+
+    const uploaded = (await res.json()) as WpRestMedia;
+    if (input.altText || input.mediaTitle) {
+      await wpFetchJson<WpRestMedia>(`${origin}/wp-json/wp/v2/media/${uploaded.id}`, {
+        method: "POST",
+        body: JSON.stringify({
+          ...(input.altText ? { alt_text: input.altText } : {}),
+          ...(input.mediaTitle ? { title: input.mediaTitle } : {}),
+        }),
+      });
+    }
+
+    return {
+      action: "upload-media",
+      attachmentId: uploaded.id,
+      sourceUrl: uploaded.source_url,
+      altText: input.altText ?? uploaded.alt_text ?? "",
+    };
+  }
+
+  if (input.action === "publish-draft") {
+    if (!input.postId) {
+      throw new Error("postId is required for action='publish-draft'.");
+    }
+    if (!input.confirmPublish) {
+      throw new Error(
+        "confirmPublish=true is required after explicit user approval for action='publish-draft'."
+      );
+    }
+
+    const published = await wpFetchJson<WpRestPost>(
+      `${origin}/wp-json/wp/v2/${input.postType}/${input.postId}`,
+      {
+        method: "POST",
+        body: JSON.stringify({ status: "publish" }),
+      }
+    );
+
+    return {
+      action: "publish-draft",
+      postId: published.id,
+      postType: input.postType,
+      status: published.status ?? "publish",
+      link: published.link,
     };
   }
 

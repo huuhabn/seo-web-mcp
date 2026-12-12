@@ -11,7 +11,7 @@ Accept a website domain or URL and immediately surface real keyword rankings, St
 
 ### Step 0: Normalize Domain & Auto-Run Preflight (Zero Questions Upfront)
 
-- If no domain/URL was provided, ask **1 question**: *"Nhập domain website cần kiểm tra thứ hạng (vd: `ecocoir.vn`):"*
+- If no domain/URL was provided, ask **1 question**: *"Enter the target website domain to check rankings for (e.g., `ecocoir.vn`):"*
 - Normalize forgivingly (`ecocoir.vn` → `https://ecocoir.vn`) and immediately run:
   1. `seo_doctor()` to inspect `gsc_api` and `serp_api` readiness.
   2. If `gsc_api: ok`, immediately run `seo_rank_check(domain, provider: "gsc", maxKeywords: 25)` and `seo_rank_report(domain, days: 28)` to pull top queries, Striking Distance (4–20), declining keywords, and cannibalization.
@@ -21,11 +21,11 @@ Accept a website domain or URL and immediately surface real keyword rankings, St
 
 Only pause to grill if a real input is missing, using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI):
 - **No target keyword list yet:**
-  > Mình đã rút trích bộ từ khóa ứng viên từ GSC/Title. Bạn muốn: **[A - Khuyên dùng]** Dùng bộ từ khóa tự rút này, **[B]** Dán danh sách từ khóa mục tiêu của bạn, hay **[C]** Chỉ định file `keywords.txt`?
+  > Extracted candidate keywords from GSC/Title. Choose: **(Recommended)** Use these auto-extracted keywords | Paste your target keyword list | Specify a `keywords.txt` file.
 - **Market / Competitor scope:**
-  > Chọn thị trường & đối thủ kiểm tra: **[A - Khuyên dùng]** `VN (vi)` (hoặc `US (en)` nếu site xuất khẩu), **[B]** Thêm 1–3 domain đối thủ để đo Share of Voice Top 10?
+  > Select target market & competitors: **(Recommended)** `VN (vi)` (or `US (en)` for export/B2B sites) | Add 1–3 competitor domains for Top 10 Share of Voice.
 - **Missing Live SERP key (`serp_api: warn`) when user wants Competitor / AI Overview tracking:**
-  > Chưa cài `SERPER_API_KEY`. Bạn muốn: **[A - Khuyên dùng]** Tiếp tục với dữ liệu GSC miễn phí, hay **[B]** Hướng dẫn gắn `SERPER_API_KEY` (miễn phí 2.500 query) để soi Top 10 đối thủ & AI Overview?
+  > `SERPER_API_KEY` is not configured. Choose: **(Recommended)** Continue with free GSC data | Guide me to add `SERPER_API_KEY` (2,500 free queries) for Live SERP competitors & AI Overview tracking.
 
 ### Step 2: Actionable Handoff (Close the Loop)
 

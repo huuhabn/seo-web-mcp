@@ -17,19 +17,19 @@ Accept just a website URL, gather live diagnostic evidence automatically, and ru
    Always use the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first) so the user can click to decide; fall back to `[A]/[B]/[C]` text only in plain CLI.
    - **Case 1 — Live WordPress Site Detected (no matching local code):**
      Show the baseline scores + top 3 critical issues, then grill:
-     > Phát hiện `<url>` chạy **WordPress** (80% lỗi nằm trong Database/Yoast/Rank Math/Media Library, không phải source code local). Bạn chọn hướng nào?
-     > - **[A - Khuyên dùng]** Tự động chuyển sang quy trình **`seo-wp-optimize`** (audit sâu + tự sửa qua WordPress MCP / `seo_wp_rest` nếu đã kết nối)
-     > - **[B]** Chỉ xuất báo cáo chi tiết + `ACTION-PLAN.md` (không ghi thay đổi)
-     > - **[C]** Tôi đang mở sẵn mã nguồn Theme/Plugin local — tiếp tục sửa file trong workspace này
+     > Detected `<url>` is running **WordPress** (most issues live in the database/Yoast/Rank Math/Media Library rather than local source files). How would you like to proceed?
+     > - **(Recommended)** Switch to **`seo-wp-optimize`** (deep inspect + safe auto-fix via WordPress MCP / `seo_wp_rest` if connected)
+     > - Export detailed report + `ACTION-PLAN.md` only (no writes)
+     > - I have the local Theme/Plugin source open — continue editing files in this workspace
    - **Case 2 — Production URL Provided while Local Codebase Exists:**
-     > Đang mở dự án `<Next.js / Laravel>` trên máy nhưng URL là bản live (`<url>`). Chọn:
-     > - **[A - Khuyên dùng]** Sửa mã nguồn local và xác minh trên dev/prod local (`http://localhost:3000` hoặc `http://127.0.0.1:8000`)
-     > - **[B]** Sửa mã nguồn local theo bằng chứng từ `<url>` (bỏ qua bước verify live cho đến khi deploy)
-     > - **[C]** Chỉ xuất `ACTION-PLAN.md` (không sửa file)
+     > Local `<Next.js / Laravel>` project detected, but the target URL is live (`<url>`). Choose:
+     > - **(Recommended)** Fix local source files and verify against local dev/prod (`http://localhost:3000` or `http://127.0.0.1:8000`)
+     > - Fix local source files based on `<url>` evidence (skip live verification until deploy)
+     > - Export `ACTION-PLAN.md` only (do not edit files)
    - **Case 3 — No Matching Codebase Open in Workspace (Non-WordPress Live URL):**
-     > Không tìm thấy mã nguồn tương ứng trong workspace hiện tại. Chọn:
-     > - **[A - Khuyên dùng]** Chạy trọn bộ audit + CWV + crawl và xuất `ACTION-PLAN.md` kèm đoạn code mẫu
-     > - **[B]** Chỉ định đường dẫn thư mục dự án trên máy để tôi sửa trực tiếp
+     > No matching source codebase found in the current workspace. Choose:
+     > - **(Recommended)** Run full audit + CWV + crawl and export `ACTION-PLAN.md` with ready-to-paste code snippets
+     > - Specify a local project directory path for direct edits
 
 *If URL is a local dev/prod server matching the open workspace (e.g., `http://localhost:3000`), skip grilling completely and proceed straight through Phases 1–6!*
 

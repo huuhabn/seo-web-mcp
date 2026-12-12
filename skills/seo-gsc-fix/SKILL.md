@@ -22,16 +22,16 @@ Just accept a website URL or GSC property (e.g., `ecocoir.vn`, `https://ecocoir.
 Grill with **1–2 crisp choices** using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI):
 
 - **Case 1 — GSC API Not Configured & No CSV Provided:**
-  > Đã quét nhanh bản live của `<url>`, nhưng chưa có cấu hình GSC API (`GSC_SITE_URL` / Service Account) hoặc file CSV lỗi từ GSC. Bạn chọn cách nạp dữ liệu lỗi:
-  > - **[A - Nhanh nhất]** Dán đường dẫn file `Table.csv` xuất từ GSC Web UI (*Pages aren't indexed* hoặc *Invalid items*)
-  > - **[B - Khuyên dùng lâu dài]** Dừng để tôi hướng dẫn gắn Service Account (`GOOGLE_APPLICATION_CREDENTIALS`) hoặc chạy `seo-web gsc login`
-  > - **[C]** Tiếp tục sửa ngay các lỗi index/canonical/schema phát hiện từ bản crawl live hiện tại
+  > Scanned `<url>` live, but neither GSC API credentials (`GSC_SITE_URL` / Service Account / OAuth) nor a GSC `Table.csv` export is available. How should we ingest defect data?
+  > - **(Recommended — Fastest)** Provide the path to `Table.csv` exported from GSC Web UI (*Pages aren't indexed* or *Invalid items*)
+  > - **(Recommended — Long-term)** Pause to configure a Service Account (`GOOGLE_APPLICATION_CREDENTIALS`) or run `seo-web gsc login`
+  > - Fix indexing/canonical/schema issues found from the live crawl right away
 - **Case 2 — Multiple Priority Defect Buckets Found (`notIndexedGroups` + `invalidItemGroups`):**
   Present the grouped summary table (sorted by `totalImpressions` & `severity === "ERROR"`), then grill:
-  > Tìm thấy `<N>` nhóm lỗi GSC (ưu tiên P0/P1 theo impressions). Chọn phạm vi xử lý:
-  > - **[A - Khuyên dùng]** Chẩn đoán live & sửa tất cả nhóm P0/P1 (1–2 URL mẫu mỗi nhóm để vá template)
-  > - **[B]** Chỉ sửa nhóm *"Pages aren't indexed"* trước
-  > - **[C]** Chỉ sửa nhóm *"Items are invalid"* (Rich Results) trước
+  > Found `<N>` GSC defect groups (prioritized P0/P1 by impressions). Select remediation scope:
+  > - **(Recommended)** Diagnose live & fix all P0/P1 groups (inspect 1–2 sample URLs per group to patch templates)
+  > - Fix *"Pages aren't indexed"* groups first
+  > - Fix *"Items are invalid"* (Rich Results) groups first
 - **Case 3 — WordPress High-Risk Repairs:** Follow the `seo-wp-optimize` Approval Gate before editing `post_content`, Elementor JSON, or creating 301 redirects.
 
 ---

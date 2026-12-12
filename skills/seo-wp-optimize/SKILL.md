@@ -26,21 +26,21 @@ Accept just a WordPress URL and automatically run full diagnostics first. Never 
 Present a **compact 1-screen findings table** (scores + top P0/P1 defects + write channel status), then **grill** ONLY for what actually needs a decision (max 1–3 questions) using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI):
 
 1. **If NO WordPress write channel is connected (neither `mcp-adapter` nor `WP_MCP_AUTH_TOKEN`):**
-   > Chưa kết nối WordPress MCP / REST API để ghi trực tiếp vào Database. Bạn chọn:
-   > - **[A - Khuyên dùng]** Xuất ngay `ACTION-PLAN.md` chi tiết cho WP Admin (Yoast/Rank Math, WooCommerce Schema, Elementor, WP Rocket/LiteSpeed)
-   > - **[B]** Dừng 2 phút để tôi hướng dẫn tạo Application Password (`WP_MCP_AUTH_TOKEN`) rồi tự động sửa luôn
-2. **If Multilingual Roots Are Detected (e.g., `/` EN and `/vi/` VI):**
-   > Phát hiện site đa ngôn ngữ (`/` và `/vi/`). Phạm vi tối ưu:
-   > - **[A - Khuyên dùng]** Quét & tối ưu cả 2 ngôn ngữ + sửa đối xứng `hreflang`
-   > - **[B]** Chỉ tối ưu URL vừa nhập (`<url>`)
+   > No WordPress MCP or REST API write channel is connected. Choose:
+   > - **(Recommended)** Export a detailed `ACTION-PLAN.md` for WP Admin (Yoast/Rank Math, WooCommerce Schema, Elementor, WP Rocket/LiteSpeed)
+   > - Pause for 2 minutes so I can guide you to create an Application Password (`WP_MCP_AUTH_TOKEN`) and auto-fix live
+2. **If Multilingual Roots Are Detected (e.g., `/`, `/ko/`, `/vi/`):**
+   > Multilingual site detected (`<list all detected languages>`). Optimization scope:
+   > - **(Recommended)** Scan & optimize all detected language branches + fix `hreflang` symmetry
+   > - Optimize only the provided URL (`<url>`)
 3. **If Write Channel IS Connected:**
    - **Cannibalization Guard First:** Before editing any `seo_title` or `<h1>`, verify against `crawl.issues.duplicates` (and `seo_gsc_audit_issues.cannibalization` if available) that the target URL owns the primary keyword and does not duplicate another language or pillar page.
    - **Auto-Fix Immediately (Low-Risk, Scoped):** Resolve `post_id` and `attachment_id` (stripping `-WxH` suffixes), update SEO Title (≤ 580px), Meta Description (~150 chars), Canonical (`seo-fix/update-seo-meta` or `seo_wp_rest`), and Media Library `alt` text (`seo-fix/update-media-alt` or `seo_wp_rest`). Also run `inspect-blocks` to locate Gutenberg/Elementor defects.
    - **Grill Before High-Risk Mutations (Approval Gate):** Present a concise **Before → After Diff Table** for any hardcoded `post_content` HTML, `_elementor_data` widgets, 301 Redirects (`seo-fix/upsert-redirect`), or slug changes, and ask:
-     > Duyệt áp dụng các thay đổi rủi ro cao ở bảng trên?
-     > - **[A]** Áp dụng tất cả mục đã liệt kê
-     > - **[B]** Chọn từng mục theo số (vd: `1, 3`)
-     > - **[C - An toàn nhất]** Bỏ qua, chỉ lưu vào `ACTION-PLAN.md`
+     > Approve applying the high-risk changes listed above?
+     > - Apply all listed items
+     > - Select specific items by number (e.g., `1, 3`)
+     > - **(Recommended — Safest)** Skip writes and save them to `ACTION-PLAN.md`
 
 ---
 
@@ -48,7 +48,7 @@ Present a **compact 1-screen findings table** (scores + top P0/P1 defects + writ
 
 1. Never mutate WordPress for `runtimeErrors` or `score: null` (WAF/Wordfence/Cloudflare blocks).
 2. After DB writes + cache purge, wait 3–5 seconds and run `seo_lighthouse_audit(url, noCache: true)` → `targetAuditId` → `seo_compare_audits(baselineAuditId, targetAuditId)`.
-   - If `verdict === "unchanged"` after successful writes, grill: *"Đã ghi vào DB nhưng CDN/Cache (Cloudflare/LiteSpeed/WP Rocket) vẫn trả bản cũ. Bạn đã bấm Purge Cache chưa? **[A]** Đã xóa — chạy lại verify, **[B]** Bỏ qua & xuất báo cáo."*
+   - If `verdict === "unchanged"` after successful writes, grill: *"Changes were written to the DB, but CDN/Cache (Cloudflare/LiteSpeed/WP Rocket) is still serving the old HTML. Have you purged cache? **(Recommended)** Purged — re-run verification | Skip and export report."*
 3. Always finish by exporting `seo_export_report(auditId: targetAuditId, format: "action-plan", includeContent: true)` covering Theme/Plugin/CWV/WooCommerce Schema steps that should never be edited blindly in PHP, and remind the user they can inspect or rollback mutations via `seo-fix/get-audit-log` (when using the MU-Plugin).
 
 ## Honest Reporting Rules
