@@ -73,7 +73,7 @@ Không cần viết prompt dài: chỉ cần gõ tên skill + địa chỉ web (
 
 ```text
 /seo-audit ecocoir.vn
-/seo-optimize http://localhost:3000
+/seo-optimize ecocoir.vn
 /seo-wp-optimize ecocoir.vn
 /seo-gsc-fix ecocoir.vn
 ```
