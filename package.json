@@ -3,6 +3,14 @@
   "version": "1.6.2",
   "description": "Lighthouse 13 + SEO Pro (SSR parity, 2026 Schema, Media, E-E-A-T, Security Headers, 3-tier AI/GEO), Lab INP CWV trace, JS-rendered crawler, Git baselines, WordPress REST/MCP & Google Search Console API.",
   "license": "MIT",
+  "homepage": "https://github.com/huuhabn/seo-web-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huuhabn/seo-web-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huuhabn/seo-web-mcp/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.19.0"
