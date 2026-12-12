@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/banner.svg" alt="SEO Web MCP Banner" width="100%" />
+</p>
+
 # Seo Web MCP
 
 [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -41,6 +45,38 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 | `seo_doctor` | Read-only preflight check for Node.js, Chromium, cache dir, CrUX, and GSC API credentials. | Full |
 
 **4 Bundled Skills:** `seo-audit` (read-only), `seo-optimize` (6-step codebase fix loop), `seo-wp-optimize` (WordPress MCP / REST safe repair), `seo-gsc-fix` (Google Search Console indexing & invalid items remediation).
+**2 Specialized Agents:** `seo-auditor` (technical SEO & CWV audit), `seo-strategist` (cannibalization guard, topic cluster ownership & international SEO).
+
+---
+
+## Architecture & Agentic Workflow
+
+```mermaid
+flowchart LR
+    U["URL / Domain<br/>ecocoir.vn · localhost:3000"] --> P0["Phase 0: Auto-Diagnostics"]
+
+    subgraph P0["Phase 0: Read-Only Evidence"]
+        LH["Lighthouse 13 + SEO Pro<br/>seo · ssr-parity · onpage-rich · ai-geo"]
+        CWV["CWV CDP Trace<br/>4-phase LCP · CLS · Lab INP"]
+        CR["Sitemap Crawler<br/>duplicates · hreflang · html_lang_mismatch"]
+        GSC["GSC API / Table.csv<br/>not-indexed · invalid-items · cannibalization"]
+    end
+
+    P0 --> G["Phase 1: Grill-to-Decide Gate<br/>1-Screen Findings + A/B/C Choices<br/>+ Cannibalization Guard"]
+
+    G -->|Next.js / Laravel| OPT["seo-optimize<br/>Patch SSR · Schema · CWV"]
+    G -->|WordPress| WP["seo-wp-optimize<br/>MCP seo-fix/* · REST Fallback"]
+    G -->|GSC Defects| GFIX["seo-gsc-fix<br/>Fix Canonical · Video/Product Schema"]
+
+    OPT --> V["Phase 3: Verify & Export"]
+    WP --> V
+    GFIX --> V
+
+    subgraph V["Verify Zero Regressions & Export"]
+        CMP["seo_compare_audits<br/>noCache: true · regressedCount == 0"]
+        EXP["ACTION-PLAN.md · SARIF 2.1.0<br/>Markdown · report.html"]
+    end
+```
 
 ---
 
