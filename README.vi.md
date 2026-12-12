@@ -62,10 +62,7 @@ flowchart TD
 
     subgraph P0["Pha 0 · Tự động chẩn đoán (Read-Only)"]
         direction LR
-        LH["Lighthouse 13 + SEO Pro"]
-        CWV["CWV + Lab INP"]
-        CR["Sitemap + hreflang"]
-        GSC["GSC API / CSV"]
+        LH["Lighthouse 13 + SEO Pro"] ~~~ CWV["CWV + Lab INP"] ~~~ CR["Sitemap + hreflang"] ~~~ GSC["GSC API / CSV"]
     end
 
     P0 --> G{"Pha 1 · Grill-to-Decide<br/>+ Cannibalization Guard"}
