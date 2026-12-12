@@ -1,12 +1,17 @@
-<p align="center">
-  <img src="./assets/banner.svg" alt="SEO Web MCP Banner" width="100%" />
-</p>
+<div align="center">
+  <img src="assets/banner.svg" alt="SEO Web MCP Banner" width="100%" />
 
-# Seo Web MCP
+  # 🔍 SEO Web MCP
+  **Giải pháp kiểm toán và tối ưu hóa công cụ tìm kiếm tự động, nhẹ và chuẩn xác cho AI Agent, CI/CD, WordPress & GSC.**
 
-[![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+  [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
+  ![Version](https://img.shields.io/badge/version-1.6.2-blue)
+  ![License](https://img.shields.io/badge/license-MIT-green)
 
-[English](./README.md) | **Tiếng Việt**
+  [English](./README.md) | **Tiếng Việt**
+</div>
+
+---
 
 **MCP Server, CLI và Multi-Agent Plugin hiệu suất cao** kết hợp **Lighthouse 13** với lõi **SEO Pro Engine** (`ssr-parity`, `onpage-rich`, `media-optimization`, `ai-geo`), đo Core Web Vitals qua CDP Trace (LCP, CLS & Lab INP), crawl `sitemap.xml` (HTML tĩnh + `--render-js` cho SPA), quản lý Baseline theo Git branch, **WordPress MCP + REST API fallback**, **tích hợp Google Search Console (GSC) API** và xuất báo cáo **SARIF 2.1.0 / Markdown / P0–P3 Action-Plan / HTML**.
 

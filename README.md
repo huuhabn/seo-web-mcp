@@ -1,12 +1,17 @@
-<p align="center">
-  <img src="./assets/banner.svg" alt="SEO Web MCP Banner" width="100%" />
-</p>
+<div align="center">
+  <img src="assets/banner.svg" alt="SEO Web MCP Banner" width="100%" />
 
-# Seo Web MCP
+  # 🔍 SEO Web MCP
+  **Automated, lightweight, and high-precision SEO audit & remediation for AI agents, CI/CD, WordPress, and GSC.**
 
-[![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+  [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
+  ![Version](https://img.shields.io/badge/version-1.6.2-blue)
+  ![License](https://img.shields.io/badge/license-MIT-green)
 
-**English** | [Tiếng Việt](./README.vi.md)
+  **English** | [Tiếng Việt](./README.vi.md)
+</div>
+
+---
 
 **High-performance MCP Server, CLI, and Multi-Agent Plugin** combining **Lighthouse 13** with a built-in **SEO Pro Engine** (`ssr-parity`, `onpage-rich`, `media-optimization`, `ai-geo`), Core Web Vitals CDP tracing (LCP, CLS & Lab INP), static + JS-rendered `sitemap.xml` crawling, Git branch baselines, **WordPress MCP + REST API fallback**, **Google Search Console (GSC) API remediation**, and **SARIF 2.1.0 / Markdown / P0–P3 Action-Plan / HTML** reporting.
 
