@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "seo-check",
   "displayName": "SEO Audit Toolkit",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "High-performance Lighthouse 13 + SEO Pro (SSR parity, 2026 Schema deprecation, E-E-A-T, security headers, 3-tier AI/Agentic readiness), CWV CDP trace, sitemap crawler, doctor, and SARIF/Action-Plan exporter.",
   "suggestedPrompts": [
     "/seo-audit https://example.com",
