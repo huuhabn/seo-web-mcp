@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { ExportableAuditData, Severity } from "./extract-issues.js";
+import { PACKAGE_VERSION } from "../utils/version.js";
 
 type SarifLevel = "error" | "warning" | "note";
 
@@ -205,7 +206,7 @@ export function buildSarifReport(
         tool: {
           driver: {
             name: "seo-web-mcp",
-            version: options.toolVersion ?? "1.6.1",
+            version: options.toolVersion ?? PACKAGE_VERSION,
             informationUri: "https://github.com/seo-web-mcp",
             rules,
           },

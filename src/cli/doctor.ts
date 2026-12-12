@@ -8,6 +8,7 @@ import {
   type DoctorOutput,
 } from "../schemas/doctor.schema.js";
 import { getLoadedEnvFiles, loadEnv } from "../utils/env.js";
+import { PACKAGE_VERSION } from "../utils/version.js";
 
 function parseNodeMajorMinor(v: string): [number, number] {
   const [maj = "0", min = "0"] = v.replace(/^v/, "").split(".");
@@ -128,7 +129,7 @@ export async function runSeoDoctor(): Promise<DoctorOutput> {
 
   return DoctorOutputSchema.parse({
     ready,
-    version: "1.6.1",
+    version: PACKAGE_VERSION,
     nodeVersion: process.version,
     dataDir,
     checks,

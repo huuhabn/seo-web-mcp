@@ -30,6 +30,7 @@ import { CategoryEnum } from "../schemas/audit.schema.js";
 import { runWordPressRestAction } from "../wordpress/client.js";
 import { runSeoDoctor } from "./doctor.js";
 import { loadEnv } from "../utils/env.js";
+import { PACKAGE_VERSION } from "../utils/version.js";
 import { withCliProgress } from "./progress.js";
 import {
   runSetupCommand,
@@ -77,7 +78,7 @@ export function createCliProgram(): Command {
     .description(
       "SEO Check MCP Server & CI/CD CLI powered by Lighthouse 13 + SEO Pro + WordPress + GSC"
     )
-    .version("1.6.1")
+    .version(PACKAGE_VERSION)
     .option("--env-file <path>", "Load environment variables from a specific .env file")
     .option("-q, --quiet", "Suppress CLI progress indicators on stderr", false);
 

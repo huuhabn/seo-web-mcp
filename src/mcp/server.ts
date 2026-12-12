@@ -47,6 +47,7 @@ import {
 } from "../schemas/gsc.schema.js";
 import { WpRestToolInputSchema } from "../schemas/wordpress.schema.js";
 import { loadEnv } from "../utils/env.js";
+import { PACKAGE_VERSION } from "../utils/version.js";
 import { runWordPressRestAction } from "../wordpress/client.js";
 
 export interface McpServerOptions {
@@ -57,7 +58,7 @@ export async function startMcpServer(options: McpServerOptions = {}) {
   loadEnv();
   const server = new McpServer({
     name: "seo-web-mcp",
-    version: "1.6.1",
+    version: PACKAGE_VERSION,
   });
 
   server.registerTool(
