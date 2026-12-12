@@ -23,7 +23,7 @@ Requires **Node.js >= 22.19.0**.
 
 ```bash
 # Option 1: Build & link the `seo-web` executable from local source (works with nvm & pnpm v10+)
-pnpm install && pnpm build && npm link
+pnpm install && pnpm build && pnpm cli:link
 # (or with pnpm global store: pnpm add -g link:.)
 
 # Option 2: Install globally from npm

@@ -28,7 +28,7 @@ End-to-end **Audit → Inspect → Patch Code → Verify Zero Regressions → Ex
 ### Step 1: Build & Link `seo-web`
 
 ```bash
-pnpm install && pnpm build && npm link
+pnpm install && pnpm build && pnpm cli:link
 # (or with pnpm v10+: pnpm add -g link:.)
 
 seo-web --version && seo-web doctor

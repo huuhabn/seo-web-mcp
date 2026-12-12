@@ -72,7 +72,7 @@ seo-web wp inspect-blocks 77 --type posts
 ### Build `seo-web` & Configure Your AI Agent
 
 ```bash
-pnpm install && pnpm build && npm link
+pnpm install && pnpm build && pnpm cli:link
 seo-web --version && seo-web doctor
 ```
 

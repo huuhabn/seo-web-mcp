@@ -50,7 +50,7 @@ pnpm add -g seo-web-mcp
 # hoặc: npm install -g seo-web-mcp
 
 # Cách 2: Build & link lệnh `seo-web` từ mã nguồn local (tương thích nvm & pnpm v10+)
-pnpm install && pnpm typecheck && pnpm test && pnpm build && npm link
+pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 # (hoặc dùng global store của pnpm v10+: pnpm add -g link:.)
 
 # Kiểm tra lệnh executable CLI & môi trường

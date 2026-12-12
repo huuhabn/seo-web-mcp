@@ -23,7 +23,7 @@ Yêu cầu **Node.js >= 22.19.0**.
 
 ```bash
 # Cách 1: Build & link lệnh executable `seo-web` từ mã nguồn local (tương thích nvm & pnpm v10+)
-pnpm install && pnpm build && npm link
+pnpm install && pnpm build && pnpm cli:link
 # (hoặc dùng pnpm v10+: pnpm add -g link:.)
 
 # Cách 2: Cài toàn cục từ npm

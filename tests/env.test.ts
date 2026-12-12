@@ -181,4 +181,14 @@ describe(".env configuration & .env.example", () => {
       /Refusing to load template file/
     );
   });
+
+  it("defaults getDefaultDataDir() to <cwd>/.seo-check/reports when env overrides are unset", () => {
+    delete process.env.SEO_CHECK_DATA_DIR;
+    delete process.env.PLUGIN_DATA;
+    delete process.env.CLAUDE_PLUGIN_DATA;
+
+    expect(getDefaultDataDir()).toBe(
+      path.join(process.cwd(), ".seo-check", "reports")
+    );
+  });
 });

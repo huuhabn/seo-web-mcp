@@ -50,7 +50,7 @@ pnpm add -g seo-web-mcp
 # or: npm install -g seo-web-mcp
 
 # Option 2: Build & link from local source (works on Node/nvm + pnpm v10+)
-pnpm install && pnpm typecheck && pnpm test && pnpm build && npm link
+pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 # (or with pnpm global store: pnpm add -g link:.)
 
 # Verify executable CLI & runtime environment

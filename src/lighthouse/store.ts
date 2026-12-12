@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -35,6 +36,17 @@ export function getDefaultDataDir(): string {
 
   if (configured && configured.trim().length > 0) {
     return path.resolve(configured.trim());
+  }
+
+  const cwd = process.cwd();
+  const isRoot = path.resolve(cwd) === path.parse(cwd).root;
+  if (!isRoot) {
+    try {
+      fsSync.accessSync(cwd, fsSync.constants.W_OK);
+      return path.join(cwd, ".seo-check", "reports");
+    } catch {
+      // Fallback to os.tmpdir() when cwd is not writable
+    }
   }
   return path.join(os.tmpdir(), "seo-web-mcp");
 }

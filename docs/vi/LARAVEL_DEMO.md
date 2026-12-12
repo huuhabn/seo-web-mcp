@@ -32,7 +32,7 @@ Tài liệu này hướng dẫn quy trình khép kín **Audit → Inspect → Fi
 
 ```bash
 # Build và đăng ký lệnh executable `seo-web` toàn cục (chạy 1 lần; tương thích nvm & pnpm v10+)
-pnpm install && pnpm build && npm link
+pnpm install && pnpm build && pnpm cli:link
 # (hoặc: pnpm add -g link:.)
 
 seo-web --version && seo-web doctor
