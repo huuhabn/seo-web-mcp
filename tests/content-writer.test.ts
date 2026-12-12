@@ -215,8 +215,21 @@ describe("v1.7.0 SEO Article Writing (Brief & Scorer)", () => {
       includeInternalLinks: false,
     });
     expect(newsBrief.articleType).toBe("news");
+    expect(newsBrief.requireSources).toBe(true);
     expect(newsBrief.angle).toBe("Cơ hội xuất khẩu sang Hàn Quốc 2026");
     expect(newsBrief.category).toBe("tin-tuc");
     expect(newsBrief.schemaRecommendations[0]).toContain("NewsArticle");
+
+    const missingSourceScore = scoreArticleContent({
+      keyword: "xuất khẩu thảm xơ dừa",
+      lang: "vi",
+      title: "Thảm Xơ Dừa Xuất Khẩu Hàn Quốc 2026: Tiêu Chuẩn Kiểm Dịch",
+      metaDescription:
+        "Phân tích tiêu chuẩn kiểm dịch thực vật (APQA), độ ẩm dưới 15%, xử lý pallet ISPM 15 khi xuất khẩu thảm xơ dừa sang Hàn Quốc 2026.",
+      content: "## Tóm tắt\n- Thông tin cơ bản\n## Nội dung\n## Kết luận",
+      targetWordCount: 100,
+      requireSources: true,
+    });
+    expect(missingSourceScore.checks.some((c) => c.id === "external-sources" && !c.passed)).toBe(true);
   });
 });

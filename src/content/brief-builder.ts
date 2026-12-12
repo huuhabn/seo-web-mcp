@@ -413,9 +413,19 @@ export async function buildContentBrief(
     "BreadcrumbList",
   ];
 
+  const requireSources =
+    input.requireSources ||
+    input.articleType === "news" ||
+    input.articleType === "case-study";
+
   const eeatChecklist = [
     "Include a concise Key Takeaways / TL;DR summary box near the top for AI/GEO citability.",
     ...(input.angle ? [`Stay focused on the intentional angle: "${input.angle}".`] : []),
+    ...(requireSources
+      ? [
+          "Cite verifiable primary sources (official portals, regulations, or industry reports) with external links — never fabricate statistics or dates.",
+        ]
+      : []),
     "Cite first-hand experience, real metrics, specs, or case examples rather than generic filler.",
     "Add at least 1 structured comparison table or bulleted checklist.",
     "Include author bio/credentials and last-updated date.",
@@ -454,6 +464,7 @@ export async function buildContentBrief(
         articleType: input.articleType,
         angle: input.angle,
         category: input.category,
+        requireSources,
         maxCompetitors: input.maxCompetitors,
         includeGsc: false,
         includeInternalLinks: input.includeInternalLinks,
@@ -482,6 +493,7 @@ export async function buildContentBrief(
     articleType: input.articleType,
     angle: input.angle ?? null,
     category: input.category ?? null,
+    requireSources,
     isMultilingualSite,
     detectedLanguages,
     serpSource: serp.serpSource,

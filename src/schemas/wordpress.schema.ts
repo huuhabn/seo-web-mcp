@@ -48,6 +48,11 @@ export const WpRestToolInputSchema = z.object({
   seoPlugin: WpSeoPluginEnum.default("auto"),
   seoTitle: z.string().max(120).optional(),
   metaDesc: z.string().max(200).optional(),
+  focusKeyword: z
+    .string()
+    .max(120)
+    .optional()
+    .describe("Primary focus keyword for Rank Math (rank_math_focus_keyword) or Yoast SEO (_yoast_wpseo_focuskw)."),
   canonical: z.string().url().optional(),
   altText: z.string().max(160).optional(),
   title: z.string().max(200).optional().describe("Post title (for create-draft)."),

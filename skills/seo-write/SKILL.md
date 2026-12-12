@@ -33,21 +33,23 @@ Before drafting, ask concisely only if ambiguous using the interactive click-to-
 ### Step 2: Visuals, Draft & Self-Verify (`seo_content_score`)
 
 1. **Generate Thumbnail & Content Images (when `image-generator` is available):**
-   - Generate a 16:9 featured thumbnail and 1–2 relevant in-content images with descriptive, localized `alt` text (no watermarks/text clutter), and save them under `.seo-check/drafts/<domain-or-topic>/images/`.
+   - Generate a 16:9 featured thumbnail and 1–2 relevant in-content images with descriptive, localized `alt` text (no watermarks/text clutter).
+   - Always save/move the generated image files directly into `.seo-check/drafts/<domain-or-topic>/images/` (never leave `.seo-check` drafts referencing `.gemini/antigravity/brain/...` paths).
 2. **Write & Save the Full Article** following the `seo_content_brief` outline:
    - Save each language draft as `.md` under `.seo-check/drafts/<domain-or-topic>/<lang>-<slug>.md` (referencing `./images/...`).
    - Compelling SEO Title (35–65 chars, primary keyword included) & Meta Description (110–165 chars).
    - Key Takeaways / TL;DR box near the top for AI/GEO citability.
    - Clean H2/H3 hierarchy, structured comparison table or checklist, natural keyword usage (0.8%–2.0%, no stuffing), internal links from `internalLinkCandidates`, and an FAQ section answering PAA questions.
-   - Valid `Article` (and optional `FAQPage`) JSON-LD — never use retired schemas (`HowTo`, `SpecialAnnouncement`, `ClaimReview`).
-3. **Run `seo_content_score`** (`keyword`, `lang`, `title`, `metaDescription`, `content`, `targetWordCount`, `paaQuestions`, `jsonLd`).
+   - **Source Citations (`requireSources: true` for news, stats, or regulations):** Cite verifiable primary sources (official portals, regulations, or industry reports) with external links — never invent statistics or dates.
+   - Valid `Article` / `NewsArticle` (and optional `FAQPage`) JSON-LD — never use retired schemas (`HowTo`, `SpecialAnnouncement`, `ClaimReview`).
+3. **Run `seo_content_score`** (`keyword`, `lang`, `title`, `metaDescription`, `content`, `targetWordCount`, `paaQuestions`, `requireSources`, `jsonLd`).
 4. **Iterate:** If `score < 85`, apply the returned `fixes` and re-score until `score >= 85` (Grade A/B).
 
 ### Step 3: Push WordPress Draft & Approval-Gated Publish
 
 - Once `score >= 85` and the user confirms:
   1. Upload generated thumbnail and content images via `seo-fix/upload-media` (or `seo_wp_rest(action: "upload-media")`) to get `attachmentId` and `sourceUrl`.
-  2. Replace local image paths in the article with the uploaded `sourceUrl`s, then call `seo-fix/create-draft` (or `seo_wp_rest(action: "create-draft")`) with **`status: "draft"`** (never `"publish"` automatically).
+  2. Replace local image paths in the article with the uploaded `sourceUrl`s, then call `seo-fix/create-draft` (or `seo_wp_rest(action: "create-draft")`) with **`status: "draft"`**, assigning **Rank Math / Yoast SEO metadata** (`seoTitle`, `metaDesc`, `focusKeyword`, `seoPlugin`) and category (`categoryIds` / `categories`). Never `"publish"` automatically.
 - Report the final `seo_content_score`, WordPress `postId` / edit link, and use the interactive click-to-select tool (`ask_question` / `AskUserQuestion`) to ask:
   > Draft(s) created and scored >=85/100. Would you like to publish now?
   > - **(Recommended)** Keep as `draft` to review in WP Admin first

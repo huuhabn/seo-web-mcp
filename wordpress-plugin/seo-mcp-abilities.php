@@ -204,10 +204,11 @@ add_action('wp_abilities_api_init', function () {
             'type'       => 'object',
             'required'   => ['post_id'],
             'properties' => [
-                'post_id'   => ['type' => 'integer'],
-                'seo_title' => ['type' => 'string', 'maxLength' => 120],
-                'meta_desc' => ['type' => 'string', 'maxLength' => 200],
-                'canonical' => ['type' => 'string'],
+                'post_id'       => ['type' => 'integer'],
+                'seo_title'     => ['type' => 'string', 'maxLength' => 120],
+                'meta_desc'     => ['type' => 'string', 'maxLength' => 200],
+                'focus_keyword' => ['type' => 'string', 'maxLength' => 120],
+                'canonical'     => ['type' => 'string'],
             ],
         ],
         'permission_callback' => fn($input) => current_user_can('edit_post', (int) ($input['post_id'] ?? 0)),
@@ -250,6 +251,12 @@ add_action('wp_abilities_api_init', function () {
                 if ($has_rankmath) $apply_meta('rank_math_description', $val);
                 if ($has_aioseo)   $apply_meta('_aioseo_description', $val);
                 if ($has_seopress) $apply_meta('_seopress_titles_desc', $val);
+            }
+
+            if (!empty($input['focus_keyword'])) {
+                $val = sanitize_text_field($input['focus_keyword']);
+                if ($has_yoast)    $apply_meta('_yoast_wpseo_focuskw', $val);
+                if ($has_rankmath) $apply_meta('rank_math_focus_keyword', $val);
             }
 
             if (!empty($input['canonical'])) {

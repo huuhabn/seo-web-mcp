@@ -83,6 +83,7 @@ function buildSeoMetaPayload(params: {
   seoPlugin: "auto" | "yoast" | "rank-math" | "aioseo" | "seopress";
   seoTitle?: string;
   metaDesc?: string;
+  focusKeyword?: string;
   canonical?: string;
 }): Record<string, string> {
   const meta: Record<string, string> = {};
@@ -95,10 +96,12 @@ function buildSeoMetaPayload(params: {
     if (plugin === "yoast") {
       if (params.seoTitle) meta._yoast_wpseo_title = params.seoTitle;
       if (params.metaDesc) meta._yoast_wpseo_metadesc = params.metaDesc;
+      if (params.focusKeyword) meta._yoast_wpseo_focuskw = params.focusKeyword;
       if (params.canonical) meta._yoast_wpseo_canonical = params.canonical;
     } else if (plugin === "rank-math") {
       if (params.seoTitle) meta.rank_math_title = params.seoTitle;
       if (params.metaDesc) meta.rank_math_description = params.metaDesc;
+      if (params.focusKeyword) meta.rank_math_focus_keyword = params.focusKeyword;
       if (params.canonical) meta.rank_math_canonical_url = params.canonical;
     } else if (plugin === "aioseo") {
       if (params.seoTitle) meta._aioseo_title = params.seoTitle;
@@ -201,11 +204,12 @@ export async function runWordPressRestAction(
       seoPlugin: input.seoPlugin,
       seoTitle: input.seoTitle,
       metaDesc: input.metaDesc,
+      focusKeyword: input.focusKeyword,
       canonical: input.canonical,
     });
     if (Object.keys(meta).length === 0) {
       throw new Error(
-        "Provide at least one of seoTitle, metaDesc, or canonical."
+        "Provide at least one of seoTitle, metaDesc, focusKeyword, or canonical."
       );
     }
 
@@ -276,6 +280,7 @@ export async function runWordPressRestAction(
       seoPlugin: input.seoPlugin,
       seoTitle: input.seoTitle,
       metaDesc: input.metaDesc,
+      focusKeyword: input.focusKeyword,
       canonical: input.canonical,
     });
 

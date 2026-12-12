@@ -953,6 +953,7 @@ export function createCliProgram(): Command {
     .option("--type <articleType>", "guide | news | case-study | comparison | product-launch", "guide")
     .option("--angle <angle>", "Intentional editorial angle or goal")
     .option("--category <category>", "Target WordPress category slug/name (e.g., tin-tuc, news)")
+    .option("--require-sources", "Require verifiable primary sources/citations in brief", false)
     .option("--competitors <urls>", "Comma-separated competitor URLs")
     .action(
       async (
@@ -965,6 +966,7 @@ export function createCliProgram(): Command {
           type: "guide" | "news" | "case-study" | "comparison" | "product-launch";
           angle?: string;
           category?: string;
+          requireSources: boolean;
           competitors?: string;
         }
       ) => {
@@ -992,6 +994,7 @@ export function createCliProgram(): Command {
                 articleType: opts.type,
                 angle: opts.angle,
                 category: opts.category,
+                requireSources: Boolean(opts.requireSources),
                 languages,
                 competitorUrls,
               },
@@ -1041,10 +1044,11 @@ export function createCliProgram(): Command {
     .option("-m, --meta <description>", "Meta description", "")
     .option("--lang <lang>", "Article language code (vi, en, ja...)", "vi")
     .option("--target-words <n>", "Target word count", "1200")
+    .option("--require-sources", "Enforce >= 1 verifiable external source link as critical", false)
     .action(
       async (
         file: string,
-        opts: { keyword: string; title: string; meta: string; lang: string; targetWords: string }
+        opts: { keyword: string; title: string; meta: string; lang: string; targetWords: string; requireSources: boolean }
       ) => {
         const result = await withCliProgress(
           `Scoring SEO content (${file})`,
@@ -1057,6 +1061,7 @@ export function createCliProgram(): Command {
               metaDescription: opts.meta,
               content,
               targetWordCount: Number(opts.targetWords),
+              requireSources: Boolean(opts.requireSources),
             });
           },
           { quiet: isQuiet() }

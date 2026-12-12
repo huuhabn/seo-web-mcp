@@ -40,6 +40,10 @@ export const ContentBriefInputSchema = z.object({
     .max(100)
     .optional()
     .describe("Optional target WordPress category slug/name (e.g., 'tin-tuc', 'news')."),
+  requireSources: z
+    .boolean()
+    .default(false)
+    .describe("Require verifiable primary sources/citations in the brief & content (auto-recommended for news, stats, and regulations)."),
   languages: z
     .array(TargetLanguageSchema)
     .max(6)
@@ -103,6 +107,7 @@ export const ContentBriefOutputSchema = z.object({
   articleType: ArticleTypeEnum.default("guide"),
   angle: z.string().nullable().default(null),
   category: z.string().nullable().default(null),
+  requireSources: z.boolean().default(false),
   isMultilingualSite: z.boolean().default(false),
   detectedLanguages: z.array(DetectedLanguageSchema).default([]),
   serpSource: z.enum(["serper", "serpapi", "dataforseo", "puppeteer", "manual"]),
@@ -145,6 +150,10 @@ export const ContentScoreInputSchema = z.object({
   content: z.string().min(1).describe("Article body in Markdown or HTML."),
   targetWordCount: z.number().int().min(100).default(1200),
   paaQuestions: z.array(z.string()).default([]),
+  requireSources: z
+    .boolean()
+    .default(false)
+    .describe("When true, enforces external authoritative source links/citations as a critical check."),
   jsonLd: z
     .string()
     .optional()

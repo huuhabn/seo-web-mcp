@@ -259,6 +259,16 @@ export function scoreArticleContent(
     `Found ${structure.internalLinksCount} internal link(s) (target >= 2).`,
     `Add at least 2 relevant internal links to existing site pages.`
   );
+  if (input.requireSources) {
+    addCheck(
+      "external-sources",
+      "eeat-geo",
+      structure.externalLinksCount >= 1,
+      "critical",
+      `Found ${structure.externalLinksCount} external source link(s) (requireSources=true requires >= 1 verifiable citation).`,
+      `Add at least 1 authoritative external source link (e.g., official agency, regulation, or primary report) to support factual claims.`
+    );
+  }
   addCheck(
     "images-alt",
     "onpage",
