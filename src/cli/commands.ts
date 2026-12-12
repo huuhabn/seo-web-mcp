@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
 import { Command } from "commander";
 import type { z } from "zod";
 import {
@@ -8,6 +9,8 @@ import {
   saveSeoBaseline,
 } from "../baseline/manager.js";
 import { browserPool } from "../browser/browser-pool.js";
+import { buildContentBrief } from "../content/brief-builder.js";
+import { scoreArticleContent } from "../content/scorer.js";
 import { runSeoCrawlAudit } from "../crawl/analyzer.js";
 import { runSeoCwvTrace } from "../cwv/trace-runner.js";
 import { exportSeoReport } from "../export/exporter.js";
@@ -26,12 +29,22 @@ import { runSeoLighthouseAudit } from "../lighthouse/runner.js";
 import { startMcpServer } from "../mcp/server.js";
 import { compareSeoAudits } from "../normalizer/comparator.js";
 import { inspectSeoIssue } from "../normalizer/inspector.js";
+import { buildRankReport, runRankCheck } from "../rank/analyzer.js";
 import { CategoryEnum } from "../schemas/audit.schema.js";
+import type { RankDevice, RankProvider } from "../schemas/rank.schema.js";
 import { runWordPressRestAction } from "../wordpress/client.js";
 import { runSeoDoctor } from "./doctor.js";
-import { loadEnv } from "../utils/env.js";
+import { loadEnv, resolveTargetEnvFile, upsertEnvFile } from "../utils/env.js";
 import { PACKAGE_VERSION } from "../utils/version.js";
 import { withCliProgress } from "./progress.js";
+import {
+  printCliOutput,
+  renderContentBriefUi,
+  renderContentScoreUi,
+  renderDoctorUi,
+  renderRankCheckUi,
+  renderRankReportUi,
+} from "./ui.js";
 import {
   runSetupCommand,
   type PackageManagerChoice,
@@ -80,9 +93,11 @@ export function createCliProgram(): Command {
     )
     .version(PACKAGE_VERSION)
     .option("--env-file <path>", "Load environment variables from a specific .env file")
-    .option("-q, --quiet", "Suppress CLI progress indicators on stderr", false);
+    .option("-q, --quiet", "Suppress CLI progress indicators on stderr", false)
+    .option("--json", "Force raw JSON output even in interactive TTY", false);
 
   const isQuiet = () => Boolean(program.opts<{ quiet?: boolean }>().quiet);
+  const isJson = () => Boolean(program.opts<{ json?: boolean }>().json);
 
   program.hook("preAction", () => {
     const { envFile } = program.opts<{ envFile?: string }>();
@@ -374,6 +389,10 @@ export function createCliProgram(): Command {
       "--gsc-report <path>",
       "Path to saved GSC audit JSON to embed in action-plan"
     )
+    .option(
+      "--rank-report <path>",
+      "Path to saved seo_rank_report JSON to embed in action-plan"
+    )
     .option("-o, --output <path>", "Output file path")
     .option("--stdout", "Print exported content directly to stdout", false)
     .action(
@@ -384,6 +403,7 @@ export function createCliProgram(): Command {
           minSeverity: "critical" | "warning" | "info";
           sourceFile?: string;
           gscReport?: string;
+          rankReport?: string;
           output?: string;
           stdout: boolean;
         }
@@ -397,6 +417,7 @@ export function createCliProgram(): Command {
               minSeverity: opts.minSeverity,
               sourceFile: opts.sourceFile,
               gscReportPath: opts.gscReport,
+              rankReportPath: opts.rankReport,
               outputPath: opts.output,
               includeContent: Boolean(opts.stdout),
             }),
@@ -533,6 +554,7 @@ export function createCliProgram(): Command {
     .option("--redirect-uri <uri>", "OAuth redirect URI", "http://localhost:8787/oauth/google/callback")
     .option("--no-open", "Do not automatically open the consent URL in a browser")
     .option("--manual", "Print the consent URL and exit without starting a local callback server")
+    .option("--no-save-env", "Do not automatically write GSC_REFRESH_TOKEN to .env")
     .action(
       async (opts: {
         clientId?: string;
@@ -541,6 +563,7 @@ export function createCliProgram(): Command {
         redirectUri: string;
         open?: boolean;
         manual?: boolean;
+        saveEnv?: boolean;
       }) => {
         const clientId = opts.clientId || process.env.GSC_CLIENT_ID?.trim();
         if (!clientId) {
@@ -606,7 +629,25 @@ export function createCliProgram(): Command {
             }),
           { quiet: isQuiet() }
         );
-        process.stdout.write(`${JSON.stringify(tokens, null, 2)}\n`);
+        let savedEnvPath: string | null = null;
+        if (opts.saveEnv !== false && tokens.refreshToken) {
+          const { envFile } = program.opts<{ envFile?: string }>();
+          const targetEnv = resolveTargetEnvFile(envFile);
+          savedEnvPath = upsertEnvFile(targetEnv, {
+            GSC_CLIENT_ID: clientId,
+            GSC_CLIENT_SECRET: clientSecret,
+            GSC_REFRESH_TOKEN: tokens.refreshToken,
+            GSC_ACCESS_TOKEN: null,
+          });
+          if (!isQuiet()) {
+            process.stderr.write(
+              `[seo-web] ✔ Updated GSC_REFRESH_TOKEN in ${savedEnvPath}\n`
+            );
+          }
+        }
+        process.stdout.write(
+          `${JSON.stringify({ ...tokens, ...(savedEnvPath ? { savedEnvPath } : {}) }, null, 2)}\n`
+        );
       }
     );
 
@@ -763,14 +804,213 @@ export function createCliProgram(): Command {
     .action(async () => {
       const result = await withCliProgress(
         "Checking seo-web runtime readiness",
-        () => runSeoDoctor(),
+        (spinner) => runSeoDoctor((msg) => spinner.update(msg)),
         { quiet: isQuiet() }
       );
-      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      printCliOutput(result, renderDoctorUi, { json: isJson() });
       if (!result.ready) {
         process.exitCode = 1;
       }
     });
+
+  // Keyword Rank Tracking subcommands
+  const rankCmd = program
+    .command("rank")
+    .description("Keyword Rank Tracking (GSC + Live SERP APIs: Serper, SerpApi, DataForSEO)");
+
+  rankCmd
+    .command("check <domain>")
+    .description("Check keyword rankings for a domain and append JSONL snapshot")
+    .option("-k, --keywords <list>", "Comma-separated keywords")
+    .option("-f, --file <path>", "Path to newline-separated keywords file")
+    .option("--country <gl>", "Google country code", "vn")
+    .option("--lang <hl>", "Google language code", "vi")
+    .option("--location <loc>", "Geo location string")
+    .option("-d, --device <device>", "mobile | desktop", "mobile")
+    .option("--provider <provider>", "auto | gsc | serper | serpapi | dataforseo", "auto")
+    .option("--competitors <list>", "Comma-separated competitor domains")
+    .option("--max-keywords <n>", "Safety cap on keywords per run", "25")
+    .option("--depth <n>", "SERP depth (10-100)", "20")
+    .option("--dry-run", "Estimate API credits without calling Live SERP", false)
+    .action(
+      async (
+        domain: string,
+        opts: {
+          keywords?: string;
+          file?: string;
+          country: string;
+          lang: string;
+          location?: string;
+          device: RankDevice;
+          provider: RankProvider;
+          competitors?: string;
+          maxKeywords: string;
+          depth: string;
+          dryRun: boolean;
+        }
+      ) => {
+        const kwList: string[] = [];
+        if (opts.keywords) {
+          kwList.push(...opts.keywords.split(",").map((s) => s.trim()).filter(Boolean));
+        }
+        if (opts.file) {
+          const raw = await fs.readFile(opts.file, "utf-8");
+          kwList.push(...raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
+        }
+        const competitors = opts.competitors
+          ? opts.competitors.split(",").map((s) => s.trim()).filter(Boolean)
+          : [];
+
+        const result = await withCliProgress(
+          `Checking keyword ranks for ${domain}`,
+          (spinner) =>
+            runRankCheck(
+              {
+                domain,
+                keywords: kwList.length > 0 ? kwList : undefined,
+                country: opts.country,
+                lang: opts.lang,
+                location: opts.location,
+                device: opts.device,
+                provider: opts.provider,
+                competitors,
+                maxKeywords: Number(opts.maxKeywords),
+                depth: Number(opts.depth),
+                dryRun: Boolean(opts.dryRun),
+              },
+              (msg) => spinner.update(msg)
+            ),
+          { quiet: isQuiet() }
+        );
+        printCliOutput(result, renderRankCheckUi, { json: isJson() });
+      }
+    );
+
+  rankCmd
+    .command("history <domain>")
+    .description("Summarize rank history & opportunities for a domain")
+    .option("--days <n>", "Lookback window in days", "28")
+    .option("--competitors <list>", "Comma-separated competitor domains")
+    .action(async (domain: string, opts: { days: string; competitors?: string }) => {
+      const competitors = opts.competitors
+        ? opts.competitors.split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+      const result = await withCliProgress(
+        `Loading rank history for ${domain} (${opts.days}d)`,
+        () =>
+          buildRankReport({
+            domain,
+            days: Number(opts.days),
+            competitors,
+          }),
+        { quiet: isQuiet() }
+      );
+      printCliOutput(result, renderRankReportUi, { json: isJson() });
+    });
+
+  rankCmd
+    .command("diff <domain>")
+    .description("Show rank report & delta trends over N days")
+    .option("--days <n>", "Lookback window in days", "7")
+    .option("--competitors <list>", "Comma-separated competitor domains")
+    .action(async (domain: string, opts: { days: string; competitors?: string }) => {
+      const competitors = opts.competitors
+        ? opts.competitors.split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+      const result = await withCliProgress(
+        `Comparing rank trends for ${domain} (${opts.days}d)`,
+        () =>
+          buildRankReport({
+            domain,
+            days: Number(opts.days),
+            competitors,
+          }),
+        { quiet: isQuiet() }
+      );
+      printCliOutput(result, renderRankReportUi, { json: isJson() });
+    });
+
+  // SEO Content Brief & Scoring subcommands
+  const contentCmd = program
+    .command("content")
+    .description("SEO article research brief & quality scoring");
+
+  contentCmd
+    .command("brief <keyword>")
+    .description("Generate an SEO content brief from SERP competitors & GSC")
+    .option("--url <url>", "Target site URL for hreflang detection, internal links & GSC context")
+    .option("--country <gl>", "Google country code", "vn")
+    .option("--lang <hl>", "Google language code", "vi")
+    .option("--languages <list>", "Comma-separated lang:country pairs for multilingual sites (e.g., vi:vn,en:us)")
+    .option("--competitors <urls>", "Comma-separated competitor URLs")
+    .action(
+      async (
+        keyword: string,
+        opts: { url?: string; country: string; lang: string; languages?: string; competitors?: string }
+      ) => {
+        const competitorUrls = opts.competitors
+          ? opts.competitors.split(",").map((s) => s.trim()).filter(Boolean)
+          : undefined;
+        const languages = opts.languages
+          ? opts.languages
+              .split(",")
+              .map((pair) => {
+                const [l, c] = pair.trim().split(":");
+                return { lang: l || opts.lang, country: c || opts.country };
+              })
+              .filter((x) => Boolean(x.lang))
+          : undefined;
+        const result = await withCliProgress(
+          `Building SEO content brief for "${keyword}"`,
+          (spinner) =>
+            buildContentBrief(
+              {
+                keyword,
+                url: opts.url,
+                country: opts.country,
+                lang: opts.lang,
+                languages,
+                competitorUrls,
+              },
+              (msg) => spinner.update(msg)
+            ),
+          { quiet: isQuiet() }
+        );
+        printCliOutput(result, renderContentBriefUi, { json: isJson() });
+      }
+    );
+
+  contentCmd
+    .command("score <file>")
+    .description("Score a Markdown/HTML article draft against SEO & E-E-A-T rules")
+    .requiredOption("-k, --keyword <keyword>", "Primary target keyword")
+    .requiredOption("-t, --title <title>", "Article SEO title")
+    .option("-m, --meta <description>", "Meta description", "")
+    .option("--lang <lang>", "Article language code (vi, en, ja...)", "vi")
+    .option("--target-words <n>", "Target word count", "1200")
+    .action(
+      async (
+        file: string,
+        opts: { keyword: string; title: string; meta: string; lang: string; targetWords: string }
+      ) => {
+        const result = await withCliProgress(
+          `Scoring SEO content (${file})`,
+          async () => {
+            const content = await fs.readFile(file, "utf-8");
+            return scoreArticleContent({
+              keyword: opts.keyword,
+              lang: opts.lang,
+              title: opts.title,
+              metaDescription: opts.meta,
+              content,
+              targetWordCount: Number(opts.targetWords),
+            });
+          },
+          { quiet: isQuiet() }
+        );
+        printCliOutput(result, renderContentScoreUi, { json: isJson() });
+      }
+    );
 
   return program;
 }

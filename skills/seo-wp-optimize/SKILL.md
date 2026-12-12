@@ -21,9 +21,9 @@ Accept just a WordPress URL and automatically run full diagnostics first. Never 
 
 ---
 
-## Phase 1: Smart Grill-to-Decide Gate (Only Ask What Is Missing or Risky)
+## Phase 1: Smart Grill-to-Decide Gate (Click-to-Select — Only Ask What Is Missing or Risky)
 
-Present a **compact 1-screen findings table** (scores + top P0/P1 defects + write channel status), then **grill** ONLY for what actually needs a decision (max 1–3 numbered `[A]/[B]/[C]` questions):
+Present a **compact 1-screen findings table** (scores + top P0/P1 defects + write channel status), then **grill** ONLY for what actually needs a decision (max 1–3 questions) using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI):
 
 1. **If NO WordPress write channel is connected (neither `mcp-adapter` nor `WP_MCP_AUTH_TOKEN`):**
    > Chưa kết nối WordPress MCP / REST API để ghi trực tiếp vào Database. Bạn chọn:

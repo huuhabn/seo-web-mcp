@@ -28,9 +28,9 @@ Just accept a website address and run a complete, non-destructive SEO assessment
 5. **Export Prioritized Plan (`seo_export_report`):**
    - Export `seo_export_report(auditId, format: "action-plan", includeContent: true)`.
 
-### When to Grill the User (After Delivering Real Findings)
+### When to Grill the User (After Delivering Real Findings — Click-to-Select)
 
-After showing the compact summary & `ACTION-PLAN.md`, grill with **at most 1–2 concise `[A]/[B]/[C]` choices** only when a real decision is open:
+After showing the compact summary & `ACTION-PLAN.md`, grill with **at most 1–2 concise choices** using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI) when a real decision is open:
 
 - **Multilingual / Multi-Template Site Detected (e.g., `/` and `/vi/`):**
   > Phát hiện site đa ngôn ngữ (`/` và `/vi/`). Bạn muốn: **[A - Khuyên dùng]** Audit thêm trang ngôn ngữ còn lại + kiểm tra đối xứng `hreflang`, **[B]** Dừng ở báo cáo hiện tại?

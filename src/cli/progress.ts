@@ -132,6 +132,18 @@ export function createCliSpinner(
   };
 }
 
+export function formatProgressBar(
+  current: number,
+  total: number,
+  width = 14
+): string {
+  const safeTotal = Math.max(1, total);
+  const clamped = Math.max(0, Math.min(safeTotal, current));
+  const filled = Math.round((clamped / safeTotal) * width);
+  const empty = Math.max(0, width - filled);
+  return `[${"█".repeat(filled)}${"░".repeat(empty)}] ${clamped}/${safeTotal}`;
+}
+
 export async function withCliProgress<T>(
   label: string,
   fn: (spinner: CliSpinner) => Promise<T>,

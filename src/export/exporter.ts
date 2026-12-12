@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { GscAuditReport } from "../gsc/client.js";
+import type { RankReportOutput } from "../schemas/rank.schema.js";
 import { loadAuditLhr, resolveAuditDir } from "../lighthouse/store.js";
 import {
   ExportReportInputSchema,
@@ -73,7 +74,12 @@ export async function exportSeoReport(
       const rawGsc = await fs.readFile(input.gscReportPath, "utf-8");
       gscReport = JSON.parse(rawGsc) as GscAuditReport;
     }
-    const built = buildActionPlanReport(input.auditId, extracted, gscReport);
+    let rankReport: RankReportOutput | undefined;
+    if (input.rankReportPath) {
+      const rawRank = await fs.readFile(input.rankReportPath, "utf-8");
+      rankReport = JSON.parse(rawRank) as RankReportOutput;
+    }
+    const built = buildActionPlanReport(input.auditId, extracted, gscReport, rankReport);
     serialized = built.markdown;
     rulesExported = built.rulesCount;
     resultsExported = built.resultsCount;

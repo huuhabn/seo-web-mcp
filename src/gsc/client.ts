@@ -60,7 +60,7 @@ interface RawInspectionResponse {
   };
 }
 
-interface SearchAnalyticsRow {
+export interface SearchAnalyticsRow {
   keys?: string[];
   clicks?: number;
   impressions?: number;
@@ -93,17 +93,29 @@ async function gscApiFetch<T>(
   init: RequestInit = {},
   readOnly = true
 ): Promise<T> {
-  const token = await getGscAccessToken(readOnly);
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-    signal: AbortSignal.timeout(15_000),
-  });
+  let token = await getGscAccessToken(readOnly);
+  const doFetch = (bearer: string) =>
+    fetch(url, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(init.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+
+  let res = await doFetch(token);
+  if (res.status === 401) {
+    await res.body?.cancel().catch(() => undefined);
+    try {
+      token = await getGscAccessToken(readOnly, true);
+      res = await doFetch(token);
+    } catch {
+      // Fall through to standard 401 error reporting if refresh is unavailable
+    }
+  }
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
     throw new Error(`GSC API HTTP ${res.status} on ${url}: ${txt.slice(0, 260)}`);
@@ -299,7 +311,7 @@ function formatDateOffset(daysAgo: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-async function querySearchAnalytics(
+export async function querySearchAnalytics(
   siteUrl: string,
   body: Record<string, unknown>
 ): Promise<SearchAnalyticsRow[]> {

@@ -19,6 +19,10 @@ export const ExportReportInputSchema = z.object({
     .string()
     .optional()
     .describe("Optional path to a saved GSC audit JSON to embed a GSC Indexing & Invalid Items Fix Matrix in action-plan."),
+  rankReportPath: z
+    .string()
+    .optional()
+    .describe("Optional path to a saved seo_rank_report JSON to embed Keyword Ranking & Striking Distance Opportunities in action-plan."),
   outputPath: z.string().optional(),
   includeContent: z.boolean().default(false),
 });

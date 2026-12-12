@@ -11,6 +11,7 @@ import {
   loadEnv,
   loadEnvFile,
   parseDotEnv,
+  upsertEnvFile,
 } from "../src/utils/env.js";
 import { resolveWpAuthHeader } from "../src/wordpress/client.js";
 
@@ -77,7 +78,9 @@ describe(".env configuration & .env.example", () => {
       "GSC_CLIENT_ID",
       "GSC_CLIENT_SECRET",
       "GSC_REFRESH_TOKEN",
-      "GSC_ACCESS_TOKEN",
+      "SERPER_API_KEY",
+      "SERPAPI_KEY",
+      "DATAFORSEO_AUTH",
     ];
 
     for (const name of requiredVars) {
@@ -190,5 +193,29 @@ describe(".env configuration & .env.example", () => {
     expect(getDefaultDataDir()).toBe(
       path.join(process.cwd(), ".seo-check", "reports")
     );
+  });
+
+  it("upserts GSC_REFRESH_TOKEN and comments out stale GSC_ACCESS_TOKEN in .env", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "seo-env-upsert-"));
+    const envPath = path.join(tmpDir, ".env");
+    fs.writeFileSync(
+      envPath,
+      "# header\nGSC_SITE_URL=https://ecocoir.vn/\nGSC_REFRESH_TOKEN=old-token\nGSC_ACCESS_TOKEN=stale-access\n",
+      "utf-8"
+    );
+
+    upsertEnvFile(envPath, {
+      GSC_REFRESH_TOKEN: "new-refresh-token",
+      GSC_ACCESS_TOKEN: null,
+      GSC_CLIENT_ID: "cid-123",
+    });
+
+    const updated = fs.readFileSync(envPath, "utf-8");
+    expect(updated).toContain("# header");
+    expect(updated).toContain("GSC_SITE_URL=https://ecocoir.vn/");
+    expect(updated).toContain("GSC_REFRESH_TOKEN=new-refresh-token");
+    expect(updated).toContain("# GSC_ACCESS_TOKEN=");
+    expect(updated).toContain("GSC_CLIENT_ID=cid-123");
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 });

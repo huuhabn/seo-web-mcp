@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 import { getGscAuthStatus } from "../gsc/auth.js";
+import { getConfiguredLiveSerpProviders } from "../rank/providers/index.js";
 import { getDefaultDataDir } from "../lighthouse/store.js";
 import {
   DoctorOutputSchema,
@@ -19,10 +20,14 @@ function parseNodeMajorMinor(v: string): [number, number] {
  * Read-only runtime readiness check inspired by /seo doctor.
  * Verifies Node.js version, Chromium binary, cache writability, and optional API keys.
  */
-export async function runSeoDoctor(): Promise<DoctorOutput> {
+export async function runSeoDoctor(
+  onProgress?: (message: string) => void
+): Promise<DoctorOutput> {
   loadEnv();
   const checks: DoctorOutput["checks"] = [];
   const dataDir = getDefaultDataDir();
+
+  onProgress?.("Checking Node.js runtime & Chromium binary");
 
   // 1. Node.js version (>= 22.19)
   const [maj, min] = parseNodeMajorMinor(process.version);
@@ -103,6 +108,7 @@ export async function runSeoDoctor(): Promise<DoctorOutput> {
   });
 
   // 5. Optional Google Search Console API credentials
+  onProgress?.("Checking GSC & Live SERP API credentials");
   const gscStatus = await getGscAuthStatus();
   checks.push({
     name: "gsc_api",
@@ -114,7 +120,18 @@ export async function runSeoDoctor(): Promise<DoctorOutput> {
     detail: gscStatus.detail,
   });
 
-  // 6. .env file discovery
+  // 6. Optional Live SERP API credentials (Serper / SerpApi / DataForSEO)
+  const serpProviders = getConfiguredLiveSerpProviders();
+  checks.push({
+    name: "serp_api",
+    status: serpProviders.length > 0 ? "ok" : "warn",
+    detail:
+      serpProviders.length > 0
+        ? `Live SERP API configured (${serpProviders.join(", ")}).`
+        : "No Live SERP API key set (SERPER_API_KEY / SERPAPI_KEY / DATAFORSEO_AUTH); GSC rank mode and Puppeteer content brief fallback still work.",
+  });
+
+  // 7. .env file discovery
   const envFiles = getLoadedEnvFiles();
   checks.push({
     name: "env_file",

@@ -4,8 +4,15 @@ import { createCliProgram } from "../src/cli/commands.js";
 import {
   createCliSpinner,
   formatElapsedMs,
+  formatProgressBar,
   withCliProgress,
 } from "../src/cli/progress.js";
+import {
+  renderContentScoreUi,
+  renderDoctorUi,
+  renderRankCheckUi,
+  shouldPrintJson,
+} from "../src/cli/ui.js";
 
 function createMockStream(isTTY: boolean) {
   let buffer = "";
@@ -99,10 +106,88 @@ describe("CLI progress spinner", () => {
     expect(errMock.getOutput()).toContain("✖ Task B");
   });
 
-  it("registers global --quiet / -q option on seo-web CLI", () => {
+  it("registers global --quiet / -q and --json options on seo-web CLI", () => {
     const program = createCliProgram();
     const quietOpt = program.options.find((o) => o.long === "--quiet");
+    const jsonOpt = program.options.find((o) => o.long === "--json");
     expect(quietOpt).toBeDefined();
     expect(quietOpt?.short).toBe("-q");
+    expect(jsonOpt).toBeDefined();
+  });
+
+  it("formats progress bars and renders Pretty Terminal UI for doctor, rank, and content score", () => {
+    expect(formatProgressBar(3, 6, 10)).toBe("[█████░░░░░] 3/6");
+    expect(shouldPrintJson(true)).toBe(true);
+
+    const docText = renderDoctorUi({
+      ready: true,
+      version: "1.7.0",
+      nodeVersion: "v24.0.0",
+      dataDir: "/tmp/seo",
+      checks: [{ name: "serp_api", status: "ok", detail: "Serper ready" }],
+    });
+    expect(docText).toContain("seo-web doctor");
+    expect(docText).toContain("serp_api");
+
+    const rankText = renderRankCheckUi({
+      domain: "ecocoir.vn",
+      checkedAt: "2026-12-12T10:00:00Z",
+      providerUsed: "serper",
+      country: "vn",
+      lang: "vi",
+      location: null,
+      device: "mobile",
+      dryRun: false,
+      estimatedCredits: 1,
+      cacheHits: 0,
+      liveQueriesExecuted: 1,
+      snapshotPath: null,
+      results: [
+        {
+          keyword: "thảm xơ dừa",
+          provider: "serper",
+          liveSerpPosition: 4,
+          gscAvgPosition: null,
+          url: "https://ecocoir.vn/vi/",
+          previousPosition: 7,
+          delta: 3,
+          fromCache: false,
+        },
+      ],
+      runtimeErrors: [],
+    });
+    expect(rankText).toContain("thảm xơ dừa");
+    expect(rankText).toContain("#4");
+
+    const scoreText = renderContentScoreUi({
+      keyword: "coco coir mat",
+      score: 92,
+      grade: "A",
+      metrics: {
+        wordCount: 1200,
+        titleLength: 55,
+        metaLength: 145,
+        keywordDensityPct: 1.2,
+        h1Count: 1,
+        h2Count: 4,
+        h3Count: 2,
+        internalLinksCount: 3,
+        externalLinksCount: 1,
+        imagesCount: 2,
+        imagesMissingAlt: 0,
+      },
+      checks: [
+        {
+          id: "title-keyword",
+          category: "onpage",
+          passed: true,
+          severity: "critical",
+          detail: "Primary keyword appears in title.",
+        },
+      ],
+      fixes: [],
+    });
+    expect(scoreText).toContain("92/100");
+    expect(scoreText).toContain("[A]");
   });
 });

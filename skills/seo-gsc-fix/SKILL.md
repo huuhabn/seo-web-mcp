@@ -17,9 +17,9 @@ Just accept a website URL or GSC property (e.g., `ecocoir.vn`, `https://ecocoir.
 
 ---
 
-## Phase 1: Smart Grill-to-Decide Gate (Only When Credentials, CSV, or Decisions Are Missing)
+## Phase 1: Smart Grill-to-Decide Gate (Click-to-Select — Only When Credentials, CSV, or Decisions Are Missing)
 
-Grill with **1–2 crisp `[A]/[B]/[C]` choices**:
+Grill with **1–2 crisp choices** using the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first; fall back to `[A]/[B]/[C]` text only in plain CLI):
 
 - **Case 1 — GSC API Not Configured & No CSV Provided:**
   > Đã quét nhanh bản live của `<url>`, nhưng chưa có cấu hình GSC API (`GSC_SITE_URL` / Service Account) hoặc file CSV lỗi từ GSC. Bạn chọn cách nạp dữ liệu lỗi:

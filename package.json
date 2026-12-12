@@ -1,6 +1,6 @@
 {
   "name": "seo-web-mcp",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Lighthouse 13 + SEO Pro (SSR parity, 2026 Schema, Media, E-E-A-T, Security Headers, 3-tier AI/GEO), Lab INP CWV trace, JS-rendered crawler, Git baselines, WordPress REST/MCP & Google Search Console API.",
   "license": "MIT",
   "homepage": "https://github.com/huuhabn/seo-web-mcp#readme",

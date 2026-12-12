@@ -143,13 +143,16 @@ export async function getGscAuthStatus(): Promise<{
   };
 }
 
-export async function getGscAccessToken(readOnly = false): Promise<string> {
-  if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) {
+export async function getGscAccessToken(
+  readOnly = false,
+  forceRefresh = false
+): Promise<string> {
+  if (!forceRefresh && cachedToken && Date.now() < cachedToken.expiresAt - 60_000) {
     return cachedToken.accessToken;
   }
 
-  // Direct override useful for short-lived tests or external token brokers
-  const direct = process.env.GSC_ACCESS_TOKEN?.trim();
+  // Direct override useful for short-lived tests or external token brokers (skipped when forceRefresh=true)
+  const direct = !forceRefresh ? process.env.GSC_ACCESS_TOKEN?.trim() : undefined;
   if (direct) {
     return direct;
   }

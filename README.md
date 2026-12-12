@@ -5,7 +5,7 @@
   **Automated, lightweight, and high-precision SEO audit & remediation for AI agents, CI/CD, WordPress, and GSC.**
 
   [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
-  ![Version](https://img.shields.io/badge/version-1.6.2-blue)
+  ![Version](https://img.shields.io/badge/version-1.7.0-blue)
   ![License](https://img.shields.io/badge/license-MIT-green)
 
   **English** | [Tiếng Việt](./README.vi.md)
@@ -28,11 +28,14 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
   - `ai-geo`: `/llms.txt` validation, 3-tier AI crawler policy (**Search**, **User-triggered**, **Training**) + `Content-Signal` parsing, semantic landmarks, and declarative `WebMCP` detection.
 - **Core Web Vitals CDP Trace + Lab INP:** 4-phase LCP breakdown, CLS session windows + shifted nodes, synthetic **Lab INP** (`--inp` with 3-phase breakdown), render-blocking resources, and optional CrUX p75 field data.
 - **WordPress MCP + REST Fallback & Block Inspector:** Hardened MU-Plugin (`wordpress-plugin/seo-check-abilities.php`: 6 abilities, `edit_posts` transport guard, post revisions, audit log, 301 redirects, Yoast/Rank Math/AIOSEO/SEOPress) plus built-in **WordPress REST API fallback** (`seo_wp_rest`) for WP < 6.9 and Gutenberg/Elementor JSON inspection.
-- **Google Search Console (GSC) API Remediation:** Zero-dependency RS256 Service Account JWT + OAuth 2.0 (`gsc login`), daily quota guard (2,000/day + 600/min) + disk cache, GSC Web UI `Table.csv` import, 28d traffic drop & keyword cannibalization detection, and automated remediation playbooks for *"Pages aren't indexed"* and *"Items are invalid"*.
+- **Google Search Console (GSC) API Remediation:** Zero-dependency RS256 Service Account JWT + OAuth 2.0 (`gsc login` auto-updates `.env` and auto-refreshes on 401), daily quota guard (2,000/day + 600/min) + disk cache, GSC Web UI `Table.csv` import, 28d traffic drop & keyword cannibalization detection, and automated remediation playbooks for *"Pages aren't indexed"* and *"Items are invalid"*.
+- **Keyword Rank Tracking (2-Tier: GSC + Live SERP APIs):** Reuses GSC Search Analytics or queries **Serper.dev**, **SerpApi**, and **DataForSEO** with 24h daily disk cache, `--dry-run` credit estimation, JSONL history snapshots, Striking Distance (4–20) & AI Overview citation tracking, and competitor Share of Voice.
+- **Multi-Language SEO Article Writing (Agent-Native + WordPress Draft):** `seo_content_brief` researches SERP competitors (with safe Puppeteer fallback that stops on `/sorry/` CAPTCHA), auto-detects `hreflang` multilingual sites (`localizedBriefs` + language-scoped internal links), and `seo_content_score` grades SEO/E-E-A-T/AI-GEO/JSON-LD before pushing a WordPress `draft` via `seo_wp_rest`.
+- **Interactive Terminal UI & Live Processing Effects:** Pretty colored tables/score bars/badges on TTY (with smart `--json` / non-TTY fallback) and step-by-step spinner progress across CLI commands.
 
 ---
 
-## 12 MCP Tools & 4 Bundled Agent Skills
+## 16 MCP Tools & 6 Bundled Agent Skills
 
 | Tool | Purpose | Mode |
 | :--- | :--- | :--- |
@@ -47,9 +50,13 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 | `seo_gsc_inspect_urls` | Quota-guarded batch GSC URL Inspection API with daily disk cache. | Full |
 | `seo_gsc_audit_issues` | Ingest URLs (CSV / Search Analytics / Sitemaps), group *"Pages aren't indexed"* & *"Items are invalid"*, detect 28d drops & cannibalization. | Full |
 | `seo_gsc_sitemaps` | List, inspect submitted-vs-indexed gaps, and re-submit sitemaps to GSC. | Full |
-| `seo_doctor` | Read-only preflight check for Node.js, Chromium, cache dir, CrUX, and GSC API credentials. | Full |
+| `seo_rank_check` | Check keyword ranks via Live SERP (Serper/SerpApi/DataForSEO) or GSC, with 24h cache & JSONL history. | Full |
+| `seo_rank_report` | Aggregate rank trends, Striking Distance (4–20), AI Overview citations, cannibalization & Share of Voice. | Full |
+| `seo_content_brief` | SERP competitor research, `hreflang` multilingual detection, PAA, GSC queries & sitemap internal links. | Full |
+| `seo_content_score` | Offline SEO/E-E-A-T/AI-GEO & JSON-LD quality scorer (0–100) for Markdown/HTML drafts. | Full |
+| `seo_doctor` | Read-only preflight check for Node.js, Chromium, cache dir, CrUX, GSC, and Live SERP API keys. | Full |
 
-**4 Bundled Skills:** `seo-audit` (read-only), `seo-optimize` (6-step codebase fix loop), `seo-wp-optimize` (WordPress MCP / REST safe repair), `seo-gsc-fix` (Google Search Console indexing & invalid items remediation).
+**6 Bundled Skills:** `seo-audit` (read-only), `seo-optimize` (6-step codebase fix loop), `seo-wp-optimize` (WordPress MCP / REST safe repair), `seo-gsc-fix` (GSC indexing & invalid items remediation), `seo-rank` (2-tier keyword rank tracking), `seo-write` (multi-language SEO article writer + WP draft).
 **2 Specialized Agents:** `seo-auditor` (technical SEO & CWV audit), `seo-strategist` (cannibalization guard, topic cluster ownership & international SEO).
 
 ---
@@ -132,6 +139,8 @@ Just pass a website address — even a bare domain like `ecocoir.vn` or `localho
 /seo-optimize localhost:3000
 /seo-wp-optimize ecocoir.vn
 /seo-gsc-fix ecocoir.vn
+/seo-rank ecocoir.vn
+/seo-write ecocoir.vn "coco coir mat"
 ```
 
 ### Run CLI
@@ -145,7 +154,11 @@ seo-web baseline save <auditId> --branch main
 seo-web baseline diff <newAuditId> --branch main --fail-on-regression
 seo-web wp inspect-blocks 77 --type posts
 seo-web gsc audit --source auto --gsc-csv ./Table.csv --max-urls 30
-seo-web export <auditId> --format action-plan --gsc-report <gscReport.json> -o ACTION-PLAN.md
+seo-web rank check ecocoir.vn --keywords "coco coir mat,coir erosion control" --dry-run
+seo-web rank diff ecocoir.vn --days 28
+seo-web content brief "coco coir mat" --url https://ecocoir.vn --languages "en:us,vi:vn"
+seo-web content score ./draft.md --keyword "coco coir mat" --title "Coco Coir Mat Guide" --lang en
+seo-web export <auditId> --format action-plan --gsc-report <gscReport.json> --rank-report <rankReport.json> -o ACTION-PLAN.md
 seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-results.sarif
 ```
 
@@ -153,6 +166,7 @@ seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-
 
 - **Bilingual Documentation Hub:** [`docs/README.md`](./docs/README.md) · **English Index:** [`docs/en/README.md`](./docs/en/README.md) · **Tiếng Việt:** [`docs/vi/README.md`](./docs/vi/README.md)
 - **CLI, Multi-Agent Setup & Prompt Library:** [`docs/en/USAGE_AND_PROMPTS.md`](./docs/en/USAGE_AND_PROMPTS.md)
+- **Keyword Rank Tracking & SEO Writing Guide:** [`docs/en/RANK_AND_WRITE_DEMO.md`](./docs/en/RANK_AND_WRITE_DEMO.md)
 - **Next.js (App Router / TypeScript) Demo Guide:** [`docs/en/NEXTJS_DEMO.md`](./docs/en/NEXTJS_DEMO.md)
 - **Laravel 11+ (Blade / Inertia / Multi-Tenant) Demo Guide:** [`docs/en/LARAVEL_DEMO.md`](./docs/en/LARAVEL_DEMO.md)
 - **WordPress (MCP + REST Fallback) Demo Guide:** [`docs/en/WORDPRESS_DEMO.md`](./docs/en/WORDPRESS_DEMO.md)

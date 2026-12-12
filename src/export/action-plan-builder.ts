@@ -1,4 +1,5 @@
 import type { GscAuditReport } from "../gsc/client.js";
+import type { RankReportOutput } from "../schemas/rank.schema.js";
 import type { ExportableAuditData, ExportableIssue } from "./extract-issues.js";
 
 type PriorityTier = "P0" | "P1" | "P2" | "P3";
@@ -32,7 +33,8 @@ const TIER_META: Record<PriorityTier, { heading: string; sla: string }> = {
 export function buildActionPlanReport(
   auditId: string,
   data: ExportableAuditData,
-  gscReport?: GscAuditReport
+  gscReport?: GscAuditReport,
+  rankReport?: RankReportOutput
 ): { markdown: string; rulesCount: number; resultsCount: number } {
   const buckets: Record<PriorityTier, ExportableIssue[]> = {
     P0: [],
@@ -156,6 +158,33 @@ export function buildActionPlanReport(
     }
 
     lines.push(`> ${gscReport.note}`, "");
+  }
+
+  if (rankReport) {
+    lines.push(
+      "## Keyword Ranking & Striking Distance Opportunities",
+      "",
+      `- **Domain:** \`${rankReport.domain}\` · **Window:** ${rankReport.days}d · **Snapshots:** ${rankReport.snapshotsCount}`,
+      `- **Summary:** Top 3 (${rankReport.summary.top3Count}) · Top 10 (${rankReport.summary.top10Count}) · Striking Distance 4-20 (${rankReport.summary.strikingDistanceCount}) · Declining (${rankReport.summary.declinedCount}) · AI Overview Cited (${rankReport.summary.aiOverviewCitedCount})`,
+      ""
+    );
+
+    if (rankReport.strikingDistance.length > 0) {
+      lines.push(
+        "### Striking Distance Keywords (Positions 4-20 — High ROI Quick Wins)",
+        "",
+        "| Keyword | Live SERP Pos | GSC Avg Pos | Delta | Target URL |",
+        "| :--- | ---: | ---: | ---: | :--- |"
+      );
+      for (const item of rankReport.strikingDistance.slice(0, 15)) {
+        const live = item.liveSerpPosition !== null ? String(item.liveSerpPosition) : "—";
+        const gsc = item.gscAvgPosition !== null ? String(item.gscAvgPosition) : "—";
+        const delta =
+          item.delta !== null ? (item.delta > 0 ? `+${item.delta}` : String(item.delta)) : "—";
+        lines.push(`| \`${item.keyword}\` | ${live} | ${gsc} | ${delta} | ${item.url ? `\`${item.url}\`` : "—"} |`);
+      }
+      lines.push("");
+    }
   }
 
   if (data.runtimeErrors.length > 0) {

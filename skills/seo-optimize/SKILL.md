@@ -13,7 +13,8 @@ Accept just a website URL, gather live diagnostic evidence automatically, and ru
 2. **Run Baseline Evidence Automatically:**
    - Call `seo_lighthouse_audit(url, device: "mobile", mode: "navigation", categories: ["seo", "ssr-parity", "onpage-rich", "ai-geo"])` → save `baselineAuditId`.
    - Inspect current workspace files (`package.json`, `composer.json`, `next.config.*`, `wp-content/`) and inspect detected stack signals from the audited URL (WordPress `/wp-content/`, Next.js `/_next/`, Laravel, etc.).
-3. **Grill-to-Decide Gate (Only trigger if a mismatch or ambiguity is found):**
+3. **Grill-to-Decide Gate (Click-to-Select — Only trigger if a mismatch or ambiguity is found):**
+   Always use the interactive click-to-select tool (`ask_question` / `AskUserQuestion`, recommended option first) so the user can click to decide; fall back to `[A]/[B]/[C]` text only in plain CLI.
    - **Case 1 — Live WordPress Site Detected (no matching local code):**
      Show the baseline scores + top 3 critical issues, then grill:
      > Phát hiện `<url>` chạy **WordPress** (80% lỗi nằm trong Database/Yoast/Rank Math/Media Library, không phải source code local). Bạn chọn hướng nào?

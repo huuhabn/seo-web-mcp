@@ -15,7 +15,14 @@ export interface SetupOptions {
   clean?: boolean;
 }
 
-const BUNDLED_SKILLS = ["seo-audit", "seo-optimize", "seo-wp-optimize", "seo-gsc-fix"] as const;
+const BUNDLED_SKILLS = [
+  "seo-audit",
+  "seo-optimize",
+  "seo-wp-optimize",
+  "seo-gsc-fix",
+  "seo-rank",
+  "seo-write",
+] as const;
 const PNPM_SKILL_PREFIX = "pnpm-seo-web-mcp-";
 
 const PACKAGE_ROOT = path.resolve(

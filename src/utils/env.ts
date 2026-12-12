@@ -221,6 +221,81 @@ export function getLoadedEnvFiles(): string[] {
   return [...loadedEnvFiles];
 }
 
+export function resolveTargetEnvFile(explicitEnvFile?: string, cwd = process.cwd()): string {
+  if (explicitEnvFile?.trim()) {
+    return path.resolve(cwd, explicitEnvFile.trim());
+  }
+  const envFromProcess = process.env.SEO_CHECK_ENV_FILE?.trim();
+  if (envFromProcess) {
+    return path.resolve(cwd, envFromProcess);
+  }
+  const loaded = getLoadedEnvFiles();
+  if (loaded.length > 0) {
+    return loaded[0]!;
+  }
+  return path.resolve(cwd, ".env");
+}
+
+function formatEnvValue(val: string): string {
+  if (/[\s#"'`]/.test(val)) {
+    return JSON.stringify(val);
+  }
+  return val;
+}
+
+/**
+ * Updates or appends environment variables in a `.env` file while preserving
+ * existing comments and unrelated entries. Passing `null` comments out the key.
+ */
+export function upsertEnvFile(
+  envPath: string,
+  updates: Record<string, string | null>
+): string {
+  const existing = fs.existsSync(envPath)
+    ? fs.readFileSync(envPath, "utf-8").replace(/\r\n?/g, "\n")
+    : "";
+  const lines = existing ? existing.split("\n") : [];
+  const handled = new Set<string>();
+
+  const nextLines = lines.map((line) => {
+    for (const [key, value] of Object.entries(updates)) {
+      const activeMatch = line.match(new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`));
+      const commentedMatch = line.match(new RegExp(`^\\s*#\\s*${key}\\s*=`));
+      if (activeMatch || (commentedMatch && value !== null)) {
+        if (handled.has(key)) return line;
+        handled.add(key);
+        if (value === null) {
+          return `# ${key}=`;
+        }
+        return `${key}=${formatEnvValue(value)}`;
+      }
+    }
+    return line;
+  });
+
+  for (const [key, value] of Object.entries(updates)) {
+    if (handled.has(key) || value === null) continue;
+    if (nextLines.length > 0 && nextLines[nextLines.length - 1] !== "") {
+      nextLines.push("");
+    }
+    nextLines.push(`${key}=${formatEnvValue(value)}`);
+  }
+
+  fs.mkdirSync(path.dirname(envPath), { recursive: true });
+  const finalContent = `${nextLines.join("\n").replace(/\n+$/, "")}\n`;
+  fs.writeFileSync(envPath, finalContent, "utf-8");
+
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === null) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+
+  return envPath;
+}
+
 export function clearLoadedEnvFilesForTest(): void {
   loadedEnvFiles.clear();
 }

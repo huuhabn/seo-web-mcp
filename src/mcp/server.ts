@@ -7,6 +7,8 @@ import {
 } from "../baseline/manager.js";
 import { browserPool } from "../browser/browser-pool.js";
 import { runSeoDoctor } from "../cli/doctor.js";
+import { buildContentBrief } from "../content/brief-builder.js";
+import { scoreArticleContent } from "../content/scorer.js";
 import { runSeoCrawlAudit } from "../crawl/analyzer.js";
 import { runSeoCwvTrace } from "../cwv/trace-runner.js";
 import { exportSeoReport } from "../export/exporter.js";
@@ -18,6 +20,7 @@ import {
 import { runSeoLighthouseAudit } from "../lighthouse/runner.js";
 import { compareSeoAudits } from "../normalizer/comparator.js";
 import { inspectSeoIssue } from "../normalizer/inspector.js";
+import { buildRankReport, runRankCheck } from "../rank/analyzer.js";
 import {
   InspectIssueInputSchema,
   SeoAuditInputSchema,
@@ -45,6 +48,18 @@ import {
   GscInspectUrlsOutputSchema,
   GscSitemapsInputSchema,
 } from "../schemas/gsc.schema.js";
+import {
+  ContentBriefInputSchema,
+  ContentBriefOutputSchema,
+  ContentScoreInputSchema,
+  ContentScoreOutputSchema,
+} from "../schemas/content.schema.js";
+import {
+  RankCheckInputSchema,
+  RankCheckOutputSchema,
+  RankReportInputSchema,
+  RankReportOutputSchema,
+} from "../schemas/rank.schema.js";
 import { WpRestToolInputSchema } from "../schemas/wordpress.schema.js";
 import { loadEnv } from "../utils/env.js";
 import { PACKAGE_VERSION } from "../utils/version.js";
@@ -455,6 +470,134 @@ export async function startMcpServer(options: McpServerOptions = {}) {
           structuredContent: result,
           content: [{ type: "text", text: JSON.stringify(result) }],
         };
+      }
+    );
+
+    server.registerTool(
+      "seo_rank_check",
+      {
+        title: "Keyword Rank Check (GSC + Live SERP)",
+        description:
+          "Checks keyword rankings using Live SERP APIs (Serper/SerpApi/DataForSEO) or GSC Search Analytics, records JSONL history snapshots, and computes delta & SERP features.",
+        inputSchema: RankCheckInputSchema.shape,
+        outputSchema: RankCheckOutputSchema.shape,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: true,
+        },
+      },
+      async (args) => {
+        try {
+          const result = await runRankCheck(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            isError: true,
+            content: [{ type: "text", text: `Rank check failed: ${message}` }],
+          };
+        }
+      }
+    );
+
+    server.registerTool(
+      "seo_rank_report",
+      {
+        title: "Keyword Rank Trend & Opportunity Report",
+        description:
+          "Aggregates rank history into Top 3, Striking Distance (4-20), Declining, AI Overview citations, GSC Cannibalization, and competitor Share of Voice.",
+        inputSchema: RankReportInputSchema.shape,
+        outputSchema: RankReportOutputSchema.shape,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async (args) => {
+        try {
+          const result = await buildRankReport(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            isError: true,
+            content: [{ type: "text", text: `Rank report failed: ${message}` }],
+          };
+        }
+      }
+    );
+
+    server.registerTool(
+      "seo_content_brief",
+      {
+        title: "SEO Content Brief & SERP Competitor Research",
+        description:
+          "Builds a structured SEO article brief from Live SERP (or Puppeteer fallback), competitor H1-H3 outlines, PAA questions, GSC queries, and sitemap internal link targets.",
+        inputSchema: ContentBriefInputSchema.shape,
+        outputSchema: ContentBriefOutputSchema.shape,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async (args) => {
+        try {
+          const result = await buildContentBrief(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            isError: true,
+            content: [{ type: "text", text: `Content brief failed: ${message}` }],
+          };
+        }
+      }
+    );
+
+    server.registerTool(
+      "seo_content_score",
+      {
+        title: "SEO Article Quality & E-E-A-T Scorer",
+        description:
+          "Scores a draft article (Markdown or HTML) against SEO on-page, heading hierarchy, keyword density, E-E-A-T/AI-GEO, and JSON-LD schema rules.",
+        inputSchema: ContentScoreInputSchema.shape,
+        outputSchema: ContentScoreOutputSchema.shape,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      async (args) => {
+        try {
+          const result = scoreArticleContent(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            isError: true,
+            content: [{ type: "text", text: `Content score failed: ${message}` }],
+          };
+        }
       }
     );
   }
