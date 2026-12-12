@@ -1,5 +1,7 @@
 # Seo Web MCP
 
+[![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
 **English** | [Tiếng Việt](./README.vi.md)
 
 **High-performance MCP Server, CLI, and Multi-Agent Plugin** combining **Lighthouse 13** with a built-in **SEO Pro Engine** (`ssr-parity`, `onpage-rich`, `media-optimization`, `ai-geo`), Core Web Vitals CDP tracing (LCP, CLS & Lab INP), static + JS-rendered `sitemap.xml` crawling, Git branch baselines, **WordPress MCP + REST API fallback**, **Google Search Console (GSC) API remediation**, and **SARIF 2.1.0 / Markdown / P0–P3 Action-Plan / HTML** reporting.
@@ -44,12 +46,19 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 
 ## Quick Start
 
-```bash
-# Option 1: Install globally from npm (registers `seo-web` everywhere)
-pnpm add -g seo-web-mcp
-# or: npm install -g seo-web-mcp
+### Install from npm ([`seo-web-mcp`](https://www.npmjs.com/package/seo-web-mcp))
 
-# Option 2: Build & link from local source (works on Node/nvm + pnpm v10+)
+```bash
+# Option 1: Install globally from npm (registers `seo-web`, `seo-check`, `seo-web-mcp`)
+npm install -g seo-web-mcp
+# or with pnpm:
+pnpm add -g seo-web-mcp
+
+# Option 2: Run directly without global install (npx / pnpm dlx)
+npx -y seo-web-mcp doctor
+npx -y seo-web-mcp audit https://example.com
+
+# Option 3: Build & link from local source (works on Node/nvm + pnpm v10+)
 pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 # (or with pnpm global store: pnpm add -g link:.)
 
@@ -57,14 +66,29 @@ pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 seo-web --version && seo-web doctor
 ```
 
-### Multi-Agent Plugin Setup
+### Multi-Agent & MCP Setup
 
 ```bash
-# Google Antigravity (passes strict validation with 0 warnings)
+# Google Antigravity (installs plugin + all 4 skills from local or global package)
+seo-web setup antigravity --scope user
+# or validate & install from local repo:
 agy plugin validate --strict . && agy plugin install .
 
-# OpenAI Codex (installs MCP config + all 4 skills)
-seo-web setup codex --scope user --pm pnpm
+# OpenAI Codex (installs MCP config + all 4 skills via npx / pnpm dlx)
+seo-web setup codex --scope user --pm npm
+```
+
+Generic MCP client config (`mcp_config.json` / Claude Code / Cursor):
+
+```json
+{
+  "mcpServers": {
+    "seo-web": {
+      "command": "npx",
+      "args": ["-y", "seo-web-mcp", "serve"]
+    }
+  }
+}
 ```
 
 ### Zero-Friction Skill Usage (URL-Only Auto-Start & Grill-to-Decide)

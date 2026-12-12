@@ -1,5 +1,7 @@
 # Seo Web MCP
 
+[![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
 [English](./README.md) | **Tiếng Việt**
 
 **MCP Server, CLI và Multi-Agent Plugin hiệu suất cao** kết hợp **Lighthouse 13** với lõi **SEO Pro Engine** (`ssr-parity`, `onpage-rich`, `media-optimization`, `ai-geo`), đo Core Web Vitals qua CDP Trace (LCP, CLS & Lab INP), crawl `sitemap.xml` (HTML tĩnh + `--render-js` cho SPA), quản lý Baseline theo Git branch, **WordPress MCP + REST API fallback**, **tích hợp Google Search Console (GSC) API** và xuất báo cáo **SARIF 2.1.0 / Markdown / P0–P3 Action-Plan / HTML**.
@@ -44,12 +46,19 @@ Hỗ trợ song song **`npm` và `pnpm`**, đóng gói vượt chuẩn `agy plug
 
 ## Cài đặt
 
-```bash
-# Cách 1: Cài toàn cục từ npm (kích hoạt lệnh `seo-web` ở mọi thư mục)
-pnpm add -g seo-web-mcp
-# hoặc: npm install -g seo-web-mcp
+### Cài từ npm ([`seo-web-mcp`](https://www.npmjs.com/package/seo-web-mcp))
 
-# Cách 2: Build & link lệnh `seo-web` từ mã nguồn local (tương thích nvm & pnpm v10+)
+```bash
+# Cách 1: Cài toàn cục từ npm (kích hoạt `seo-web`, `seo-check`, `seo-web-mcp` ở mọi thư mục)
+npm install -g seo-web-mcp
+# hoặc dùng pnpm:
+pnpm add -g seo-web-mcp
+
+# Cách 2: Chạy trực tiếp không cần cài toàn cục (npx / pnpm dlx)
+npx -y seo-web-mcp doctor
+npx -y seo-web-mcp audit https://example.com
+
+# Cách 3: Build & link lệnh `seo-web` từ mã nguồn local (tương thích nvm & pnpm v10+)
 pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 # (hoặc dùng global store của pnpm v10+: pnpm add -g link:.)
 
@@ -57,14 +66,29 @@ pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm cli:link
 seo-web --version && seo-web doctor
 ```
 
-### Cài đặt Plugin Multi-Agent
+### Cài đặt Plugin Multi-Agent & MCP
 
 ```bash
-# Google Antigravity (0 warning ở chế độ strict)
+# Google Antigravity (cài plugin + đủ 4 skill)
+seo-web setup antigravity --scope user
+# hoặc kiểm tra & cài từ repo local:
 agy plugin validate --strict . && agy plugin install .
 
-# OpenAI Codex (cài MCP config + đủ 4 skill)
-seo-web setup codex --scope user --pm pnpm
+# OpenAI Codex (cài MCP config + đủ 4 skill qua npx / pnpm dlx)
+seo-web setup codex --scope user --pm npm
+```
+
+Cấu hình MCP dùng chung (`mcp_config.json` / Claude Code / Cursor):
+
+```json
+{
+  "mcpServers": {
+    "seo-web": {
+      "command": "npx",
+      "args": ["-y", "seo-web-mcp", "serve"]
+    }
+  }
+}
 ```
 
 ### Cách dùng Skill siêu gọn (Chỉ cần nhập URL — Tự động chạy & Grill-to-Decide)
