@@ -12,7 +12,7 @@ Tài liệu hướng dẫn cài đặt, chạy thực tế trên CLI / CI/CD, pu
 | :--- | :--- | :--- |
 | **Next.js (App Router / TS)** | [`NEXTJS_DEMO.md`](./NEXTJS_DEMO.md) | `generateMetadata`, SSR/CSR Parity (`'use client'`), `next/image` + `media-optimization`, Lab INP (`--inp`), `app/sitemap.ts`, Git Baseline PR gate, Security Headers. |
 | **Laravel 11+ (Blade / Inertia / SaaS)** | [`LARAVEL_DEMO.md`](./LARAVEL_DEMO.md) | Blade layouts/components, Inertia/Livewire SSR, `@push('schema')` (Schema 2026), N+1 TTFB + Lab INP, `spatie/laravel-sitemap`, `SecurityHeadersMiddleware`, Multi-Tenant SaaS. |
-| **WordPress (MCP + REST Fallback)** | [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md) | `WordPress/mcp-adapter`, MU-Plugin `seo-check-abilities.php` (6 abilities + audit log + 301 + AIOSEO/SEOPress), **WP REST API Fallback (`seo_wp_rest`) cho WP < 6.9**, Elementor/Gutenberg inspector. |
+| **WordPress (MCP + REST Fallback)** | [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md) | `WordPress/mcp-adapter`, MU-Plugin `seo-mcp-abilities.php` (6 abilities + audit log + 301 + AIOSEO/SEOPress), **WP REST API Fallback (`seo_wp_rest`) cho WP < 6.9**, Elementor/Gutenberg inspector. |
 | **Google Search Console (GSC) API** | [`GSC_DEMO.md`](./GSC_DEMO.md) | Service Account RS256 / OAuth `gsc login`, Quota Guard (2.000/ngày), xử lý *"Pages aren’t indexed"* & *"Items are invalid"*, import `Table.csv`, traffic drops & cannibalization, `seo-gsc-fix`. |
 
 ---
@@ -60,7 +60,7 @@ Gọi `$seo-audit`, `$seo-optimize`, `$seo-wp-optimize` hoặc `$seo-gsc-fix` tr
 
 ### Cursor
 
-Thêm vào `.cursor/mcp.json`:
+Thêm vào `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -77,7 +77,7 @@ Thêm vào `.cursor/mcp.json`:
 
 ### Kết nối song song WordPress MCP & GSC API
 
-- **WordPress 6.9+ (`mcp-adapter`):** Cài `WordPress/mcp-adapter`, copy `wordpress-plugin/seo-check-abilities.php` vào `wp-content/mu-plugins/` và cấu hình `WP_MCP_AUTH_TOKEN="Basic <base64>"` (xem chi tiết trong [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md)).
+- **WordPress 6.9+ (`mcp-adapter`):** Cài `WordPress/mcp-adapter`, copy `wordpress-plugin/seo-mcp-abilities.php` vào `wp-content/mu-plugins/` và cấu hình `WP_MCP_AUTH_TOKEN="Basic <base64>"` (xem chi tiết trong [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md)).
 - **WordPress < 6.9 (không cần `mcp-adapter`):** Đặt `WP_SITE_URL` + `WP_MCP_AUTH_TOKEN` (hoặc `WP_USERNAME` + `WP_APP_PASSWORD`) để dùng trực tiếp tool `seo_wp_rest`.
 - **Google Search Console API:** Đặt `GSC_SITE_URL` + `GOOGLE_APPLICATION_CREDENTIALS` (hoặc chạy `seo-web gsc login`, xem [`GSC_DEMO.md`](./GSC_DEMO.md)).
 

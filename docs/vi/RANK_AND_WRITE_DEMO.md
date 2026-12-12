@@ -34,8 +34,14 @@ seo-web export aud_20260401_abc123 --format action-plan --rank-report rank-repor
 3. **Đẩy Draft WordPress:** Đẩy các bài đạt chuẩn lên WordPress ở trạng thái `draft` qua `seo_wp_rest`.
 
 ```bash
+# Tìm xu hướng tin tức cho chuyên mục (Serper News / Google News RSS / GSC đang tăng)
+seo-web content trends "xơ dừa" --url https://ecocoir.vn --country vn --lang vi --category tin-tuc
+
+# Tạo brief cho bài viết có chủ đích (tin tức / case-study / góc nhìn riêng)
+seo-web content brief "xuất khẩu thảm xơ dừa" --url https://ecocoir.vn --type news --angle "Nhu cầu B2B Hàn Quốc 2026" --category tin-tuc
+
 # Tạo brief đa ngôn ngữ (tự phát hiện hreflang + sinh localizedBriefs)
-seo-web content brief "thảm xơ dừa" --url https://ecocoir.vn --languages "vi:vn,en:us"
+seo-web content brief "thảm xơ dừa" --url https://ecocoir.vn --languages "vi:vn,en:us,ko:kr"
 
 # Chấm điểm bản nháp theo ngôn ngữ
 seo-web content score ./draft.md --keyword "thảm xơ dừa" --title "Thảm xơ dừa chuẩn SEO" --lang vi
@@ -44,3 +50,8 @@ seo-web content score ./draft.md --keyword "thảm xơ dừa" --title "Thảm x�
 seo-web rank check ecocoir.vn --provider gsc
 seo-web rank check ecocoir.vn --provider gsc --json
 ```
+
+### Ví dụ Prompt thực chiến (`/seo-write` & `/seo-rank`)
+
+- **Tìm xu hướng cho mục Tin tức:** *"Dùng `seo_content_trends` tìm 5 tin/xu hướng xơ dừa mới nhất cho mục `tin-tuc` trên `ecocoir.vn`, cho mình chọn 1 chủ đề rồi viết bài 3 ngôn ngữ (`en/ko/vi`), tạo thumbnail, chấm điểm >=85 và đẩy draft."*
+- **Viết bài có chủ đích riêng:** `/seo-write ecocoir.vn "thảm xơ dừa" -- chủ đích: bài phân tích tiêu chuẩn kiểm dịch xuất khẩu sang Hàn Quốc 2026, danh mục tin-tuc`

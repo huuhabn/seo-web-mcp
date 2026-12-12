@@ -17,6 +17,7 @@ export const WpRestToolInputSchema = z.object({
     "create-draft",
     "upload-media",
     "publish-draft",
+    "list-categories",
   ]),
   siteUrl: z
     .string()
@@ -65,6 +66,14 @@ export const WpRestToolInputSchema = z.object({
     .positive()
     .optional()
     .describe("Optional WordPress Media attachment ID for featured thumbnail (for create-draft)."),
+  categoryIds: z
+    .array(z.number().int().positive())
+    .optional()
+    .describe("Optional WordPress category IDs to assign (for create-draft)."),
+  categories: z
+    .array(z.string().min(1))
+    .optional()
+    .describe("Optional category names to resolve or create automatically (for create-draft)."),
   filePath: z
     .string()
     .optional()

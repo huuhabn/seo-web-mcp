@@ -5,7 +5,7 @@
 Tài liệu này tập trung hoàn toàn vào quy trình **kiểm toán, sửa lỗi tự động trong Database và xác minh chống regression cho website WordPress** (Blog, Tin tức, Landing Page Elementor, WooCommerce, Đa ngôn ngữ WPML/Polylang) bằng cách kết hợp:
 
 - **`seo-web-mcp` ("Mắt" — Chẩn đoán & Kiểm chứng):** Chạy Lighthouse 13 + SEO Pro (`ssr-parity`, `onpage-rich`, `ai-geo`, Schema 2026, E-E-A-T, Security Headers), đo Core Web Vitals (CDP Trace), crawl `sitemap_index.xml`, so sánh `before/after` và xuất báo cáo.
-- **WordPress MCP (`WordPress/mcp-adapter` + `seo-check-abilities.php`, "Tay" — Ghi thay đổi an toàn):** Quy đổi URL sang `post_id`/`attachment_id`, cập nhật Yoast SEO / Rank Math metadata, điền `alt` Media Library và tự động xóa cache trang.
+- **WordPress MCP (`WordPress/mcp-adapter` + `seo-mcp-abilities.php`, "Tay" — Ghi thay đổi an toàn):** Quy đổi URL sang `post_id`/`attachment_id`, cập nhật Yoast SEO / Rank Math metadata, điền `alt` Media Library và tự động xóa cache trang.
 
 ---
 
@@ -40,7 +40,7 @@ Tài liệu này tập trung hoàn toàn vào quy trình **kiểm toán, sửa l
    ```
 
 2. **Cài MU-Plugin mở 6 SEO Repair Abilities :**
-   Copy file `wordpress-plugin/seo-check-abilities.php` từ repo `seo-web-mcp` vào thư mục `wp-content/mu-plugins/` trên server WordPress.
+   Copy file `wordpress-plugin/seo-mcp-abilities.php` từ repo `seo-web-mcp` vào thư mục `wp-content/mu-plugins/` trên server WordPress.
    *(MU-Plugin tự động kích hoạt, siết quyền `/wp-json/mcp/` lên tối thiểu `edit_posts`, tự lưu Post Revision & ghi Audit Log (`seo-fix/get-audit-log`), hỗ trợ cả **Yoast SEO, Rank Math, AIOSEO và SEOPress**, thêm 301 Redirect (`seo-fix/upsert-redirect`), kiểm tra block Gutenberg/Elementor (`seo-fix/inspect-blocks`), tự gỡ hậu tố ảnh `-768x432.webp` và tự purge cache WordPress/LiteSpeed/WP Rocket/W3TC.)*
 
 3. **Tạo tài khoản riêng cho AI Agent (Bắt buộc với Production):**
@@ -119,7 +119,7 @@ Kiểm định & cài plugin:
 agy plugin validate --strict . && agy plugin install .
 ```
 
-**Cách C — Cursor (`.cursor/mcp.json`):**
+**Cách C — Cursor (`~/.cursor/mcp.json`):**
 
 ```json
 {
@@ -283,7 +283,7 @@ seo-web export <auditId> --format markdown -o WP-SEO-CHECKLIST.md
 | Đã gọi `seo-fix/update-seo-meta` thành công nhưng `seo_compare_audits` vẫn báo `verdict: "unchanged"` | Trang đang bị cache ở tầng **Cloudflare / EasyWP / LiteSpeed / WP Rocket / Varnish** hoặc dính TTL cache 60s. | Xóa cache ở tầng CDN/Hosting, chờ 5–10 giây rồi chạy lại `seo_lighthouse_audit` với `noCache: true` (`--no-cache`). |
 | `seo_lighthouse_audit` trả `score: null` kèm lỗi 403 / timeout trong `runtimeErrors` | **Wordfence, iThemes Security, Cloudflare Bot Fight Mode** chặn headless Chromium hoặc User-Agent `SeoCheckMcpBot`. | Whitelist IP máy chạy audit / CI trên WAF; không sửa code hay DB WordPress cho các lỗi có `score: null`. |
 | Đã cập nhật `alt` trong Media Library nhưng `image-alt` vẫn báo lỗi ở 1 số ảnh | Các bài viết cũ hoặc widget **Elementor / Classic Editor** lưu cứng thẻ `<img alt="">` trong `post_content` / `_elementor_data`. | Dùng `seo_inspect_issue` lấy đúng `patternSelector`, duyệt diff để cập nhật thẻ `<img>` trong bài viết hoặc widget Elementor tương ứng. |
-| `seo-fix/resolve-url` trả `not_found` cho ảnh | Ảnh ngoài DOM là phiên bản đã resize (`-768x432.webp`, `-scaled.jpg`) hoặc đặt trên subdomain CDN khác. | `seo-check-abilities.php` đã tự gỡ `-WxH`; nếu ảnh nằm trên CDN ngoài (`cdn.my-wp-site.com`), đổi domain URL ảnh về domain gốc trước khi gọi `resolve-url`. |
+| `seo-fix/resolve-url` trả `not_found` cho ảnh | Ảnh ngoài DOM là phiên bản đã resize (`-768x432.webp`, `-scaled.jpg`) hoặc đặt trên subdomain CDN khác. | `seo-mcp-abilities.php` đã tự gỡ `-WxH`; nếu ảnh nằm trên CDN ngoài (`cdn.my-wp-site.com`), đổi domain URL ảnh về domain gốc trước khi gọi `resolve-url`. |
 | `seo_crawl_audit` chạy chậm hoặc báo lỗi 429 / 503 | Shared hosting WordPress giới hạn số kết nối PHP đồng thời. | Giảm `--concurrency` xuống `2`–`3` và tăng `--delay` lên `200`–`300` ms. |
 | Lỗi quyền `rest_forbidden` khi gọi WordPress MCP | Tài khoản `seo_agent` chưa đủ quyền `edit_posts` / `edit_others_posts` hoặc chưa cấu hình đúng `Authorization` header. | Kiểm tra lại role **Editor** của `seo_agent` và xác nhận server Apache/Nginx không tước bỏ header `Authorization` (`SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1`). |
 

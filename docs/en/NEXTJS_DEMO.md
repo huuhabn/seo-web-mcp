@@ -46,7 +46,7 @@ pnpm build && PORT=3000 pnpm start
 
 - **Google Antigravity:** `agy plugin validate --strict . && agy plugin install .` → run `/seo-optimize localhost:3000` or `/seo-audit localhost:3000`.
 - **OpenAI Codex:** `seo-web setup codex --scope project --pm pnpm` → run `$seo-optimize localhost:3000`.
-- **Cursor (`.cursor/mcp.json`):**
+- **Cursor (`~/.cursor/mcp.json`):**
 
   ```json
   {

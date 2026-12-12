@@ -9,6 +9,7 @@ import { browserPool } from "../browser/browser-pool.js";
 import { runSeoDoctor } from "../cli/doctor.js";
 import { buildContentBrief } from "../content/brief-builder.js";
 import { scoreArticleContent } from "../content/scorer.js";
+import { discoverContentTrends } from "../content/trends-researcher.js";
 import { runSeoCrawlAudit } from "../crawl/analyzer.js";
 import { runSeoCwvTrace } from "../cwv/trace-runner.js";
 import { exportSeoReport } from "../export/exporter.js";
@@ -53,6 +54,8 @@ import {
   ContentBriefOutputSchema,
   ContentScoreInputSchema,
   ContentScoreOutputSchema,
+  ContentTrendsInputSchema,
+  ContentTrendsOutputSchema,
 } from "../schemas/content.schema.js";
 import {
   RankCheckInputSchema,
@@ -596,6 +599,38 @@ export async function startMcpServer(options: McpServerOptions = {}) {
           return {
             isError: true,
             content: [{ type: "text", text: `Content score failed: ${message}` }],
+          };
+        }
+      }
+    );
+
+    server.registerTool(
+      "seo_content_trends",
+      {
+        title: "Discover Trending & News Topics for Editorial Categories",
+        description:
+          "Discovers timely industry news and trending topics from Serper News, Google News RSS, and GSC rising queries for a target category (e.g., tin-tuc / news).",
+        inputSchema: ContentTrendsInputSchema.shape,
+        outputSchema: ContentTrendsOutputSchema.shape,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async (args) => {
+        try {
+          const result = await discoverContentTrends(args);
+          return {
+            structuredContent: result,
+            content: [{ type: "text", text: JSON.stringify(result) }],
+          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            isError: true,
+            content: [{ type: "text", text: `Content trends failed: ${message}` }],
           };
         }
       }

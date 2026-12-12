@@ -5,7 +5,7 @@
 Complete workflow for **auditing, safely repairing WordPress Database SEO fields, and verifying zero regressions** across Blogs, News sites, Elementor landing pages, WooCommerce stores, and WPML/Polylang multilingual sites by pairing:
 
 - **`seo-web` (`seo-web-mcp` — "Eyes"):** Lighthouse 13 + SEO Pro (`ssr-parity`, `onpage-rich`, `media-optimization`, `ai-geo`, 2026 Schema, E-E-A-T, Security Headers), Core Web Vitals CDP Trace (LCP, CLS & Lab INP), `sitemap_index.xml` crawl, regression comparison, and built-in **WordPress REST API fallback (`seo_wp_rest`)**.
-- **WordPress MCP (`WordPress/mcp-adapter` + `seo-check-abilities.php` — "Hands"):** 6 hardened abilities for WP 6.9+ (`resolve-url`, `update-seo-meta`, `update-media-alt`, `upsert-redirect`, `inspect-blocks`, `get-audit-log`), automatic Post Revisions, Audit Log for rollbacks, and automatic cache purging (WordPress core, LiteSpeed, WP Rocket, W3TC).
+- **WordPress MCP (`WordPress/mcp-adapter` + `seo-mcp-abilities.php` — "Hands"):** 6 hardened abilities for WP 6.9+ (`resolve-url`, `update-seo-meta`, `update-media-alt`, `upsert-redirect`, `inspect-blocks`, `get-audit-log`), automatic Post Revisions, Audit Log for rollbacks, and automatic cache purging (WordPress core, LiteSpeed, WP Rocket, W3TC).
 
 ---
 
@@ -22,7 +22,7 @@ Complete workflow for **auditing, safely repairing WordPress Database SEO fields
    │      ├── seo_wp_rest           ──> REST API fallback for WP < 6.9 (no plugin required)
    │      └── seo_compare_audits    ──> Confirms verdict === "improved" & regressedCount === 0 after cache purge
    │
-   └── 2. WordPress MCP (WP 6.9+ Scoped DB Mutations via seo-check-abilities.php)
+   └── 2. WordPress MCP (WP 6.9+ Scoped DB Mutations via seo-mcp-abilities.php)
           ├── seo-fix/resolve-url      ──> URL / resized -WxH image -> post_id / attachment_id
           ├── seo-fix/update-seo-meta  ──> Yoast / Rank Math / AIOSEO / SEOPress + Revision + Audit Log + Purge
           ├── seo-fix/update-media-alt ──> Updates _wp_attachment_image_alt + Audit Log
@@ -43,7 +43,7 @@ Complete workflow for **auditing, safely repairing WordPress Database SEO fields
    wp plugin install mcp-adapter --activate
    ```
 
-2. Copy `wordpress-plugin/seo-check-abilities.php` into `wp-content/mu-plugins/` on your WordPress server.
+2. Copy `wordpress-plugin/seo-mcp-abilities.php` into `wp-content/mu-plugins/` on your WordPress server.
    *(Enforces `edit_posts` on `/wp-json/mcp/`, supports Yoast SEO, Rank Math, AIOSEO, and SEOPress, saves Post Revisions, records an audit log, strips `-WxH` thumbnail suffixes, and purges caches.)*
 
 3. Create a dedicated **`seo_agent`** user with the **Editor** role (never Administrator), generate an **Application Password** under **Users → Profile**, and export the Basic Auth token in `~/.zshrc`:
@@ -93,7 +93,7 @@ seo-web --version && seo-web doctor
   Then install all 4 bundled skills: `seo-web setup codex --scope user --pm pnpm`.
 
 - **Google Antigravity:** `agy plugin validate --strict . && agy plugin install .`
-- **Cursor (`.cursor/mcp.json`):**
+- **Cursor (`~/.cursor/mcp.json`):**
 
   ```json
   {

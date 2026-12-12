@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildContentBrief } from "../src/content/brief-builder.js";
 import { scoreArticleContent } from "../src/content/scorer.js";
+import { discoverContentTrends } from "../src/content/trends-researcher.js";
 
 describe("v1.7.0 SEO Article Writing (Brief & Scorer)", () => {
   afterEach(() => {
@@ -168,5 +169,54 @@ describe("v1.7.0 SEO Article Writing (Brief & Scorer)", () => {
       if (prevKey === undefined) delete process.env.SERPER_API_KEY;
       else process.env.SERPER_API_KEY = prevKey;
     }
+  });
+
+  it("discovers trending news via Google News RSS and tailors brief for intentional angle & news articleType", async () => {
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0"><channel>
+        <item>
+          <title>Vietnam Coir Exports Rise 18% in 2026 - VietnamPlus</title>
+          <link>https://example.com/news/coir-exports</link>
+          <pubDate>Sat, 12 Dec 2026 08:00:00 GMT</pubDate>
+          <source>VietnamPlus</source>
+        </item>
+      </channel></rss>`;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (String(url).includes("news.google.com/rss")) {
+          return new Response(rssXml, { status: 200, headers: { "Content-Type": "application/xml" } });
+        }
+        return new Response("<html><head><title>Ref</title></head><body><main><h1>Ref</h1></main></body></html>", { status: 200 });
+      })
+    );
+
+    const trends = await discoverContentTrends({
+      topic: "coco coir",
+      country: "vn",
+      lang: "vi",
+      category: "tin-tuc",
+      maxTopics: 5,
+    });
+    expect(trends.topics).toHaveLength(1);
+    expect(trends.topics[0]?.source).toBe("google-news-rss");
+    expect(trends.topics[0]?.publisher).toBe("VietnamPlus");
+
+    const newsBrief = await buildContentBrief({
+      keyword: "xuất khẩu thảm xơ dừa",
+      country: "vn",
+      lang: "vi",
+      articleType: "news",
+      angle: "Cơ hội xuất khẩu sang Hàn Quốc 2026",
+      category: "tin-tuc",
+      competitorUrls: ["https://example.com/ref"],
+      includeGsc: false,
+      includeInternalLinks: false,
+    });
+    expect(newsBrief.articleType).toBe("news");
+    expect(newsBrief.angle).toBe("Cơ hội xuất khẩu sang Hàn Quốc 2026");
+    expect(newsBrief.category).toBe("tin-tuc");
+    expect(newsBrief.schemaRecommendations[0]).toContain("NewsArticle");
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "seo-check",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "High-performance Lighthouse 13 + SEO Pro, CWV CDP trace, sitemap crawl, runtime doctor, and SARIF/Action-Plan exporter.",
   "skills": "./skills/",
   "mcpServers": {
@@ -8,7 +8,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "seo-web-mcp@1.7.0",
+        "seo-web-mcp@1.7.1",
         "serve"
       ],
       "env": {

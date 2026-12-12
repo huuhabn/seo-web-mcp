@@ -362,19 +362,48 @@ export async function buildContentBrief(
   }
 
   const year = new Date().getFullYear();
+  const isVi = input.lang.startsWith("vi");
   const recommendedTitlePatterns =
-    input.lang.startsWith("vi")
-      ? [
-          `${input.keyword}: Hướng dẫn chi tiết & Kinh nghiệm thực tế (${year})`,
-          `${input.keyword} là gì? Quy trình, bảng giá & lưu ý quan trọng`,
-        ]
-      : [
-          `${input.keyword}: Complete Guide & Best Practices (${year})`,
-          `What Is ${input.keyword}? Benefits, Specs & Buying Guide`,
-        ];
+    input.articleType === "news"
+      ? isVi
+        ? [
+            `${input.keyword}: Cập nhật mới nhất & Tác động thị trường (${year})`,
+            `Xu hướng ${input.keyword}${input.angle ? ` — ${input.angle}` : ""} (${year})`,
+          ]
+        : [
+            `${input.keyword}: Latest Industry Update & Market Impact (${year})`,
+            `${input.keyword} Trends${input.angle ? `: ${input.angle}` : ""} (${year})`,
+          ]
+      : input.articleType === "case-study"
+        ? isVi
+          ? [
+              `Case Study ${input.keyword}: Kết quả thực tế & Bài học triển khai`,
+              `Ứng dụng ${input.keyword}${input.angle ? ` — ${input.angle}` : ""}: Số liệu thực tế`,
+            ]
+          : [
+              `${input.keyword} Case Study: Real Results & Implementation Metrics`,
+              `How ${input.keyword} Performed${input.angle ? ` (${input.angle})` : ""}`,
+            ]
+        : isVi
+          ? [
+              `${input.keyword}: Hướng dẫn chi tiết & Kinh nghiệm thực tế (${year})`,
+              `${input.keyword} là gì? Quy trình, bảng giá & lưu ý quan trọng`,
+            ]
+          : [
+              `${input.keyword}: Complete Guide & Best Practices (${year})`,
+              `What Is ${input.keyword}? Benefits, Specs & Buying Guide`,
+            ];
+
+  if (input.articleType === "news" && headingOutline.length <= 2) {
+    headingOutline.push(
+      { level: "H2", text: isVi ? "Tóm tắt diễn biến chính" : "Key Developments & Context" },
+      { level: "H2", text: isVi ? "Tác động tới thị trường & doanh nghiệp" : "Market & B2B Impact" },
+      { level: "H2", text: isVi ? "Khuyến nghị hành động tiếp theo" : "Recommended Next Steps" }
+    );
+  }
 
   const schemaRecommendations = [
-    `Article (or BlogPosting) with inLanguage: "${input.lang}", author, datePublished, dateModified, image`,
+    `${input.articleType === "news" ? "NewsArticle" : "Article"} (or BlogPosting) with inLanguage: "${input.lang}", author, datePublished, dateModified, image`,
     ...(serp.paaQuestions.length > 0
       ? ["FAQPage (note: Google restricts FAQ rich results to authoritative gov/health sites, still useful for AI/GEO)"]
       : []),
@@ -386,6 +415,7 @@ export async function buildContentBrief(
 
   const eeatChecklist = [
     "Include a concise Key Takeaways / TL;DR summary box near the top for AI/GEO citability.",
+    ...(input.angle ? [`Stay focused on the intentional angle: "${input.angle}".`] : []),
     "Cite first-hand experience, real metrics, specs, or case examples rather than generic filler.",
     "Add at least 1 structured comparison table or bulleted checklist.",
     "Include author bio/credentials and last-updated date.",
@@ -421,6 +451,9 @@ export async function buildContentBrief(
         url: input.url,
         country: target.country,
         lang: target.lang,
+        articleType: input.articleType,
+        angle: input.angle,
+        category: input.category,
         maxCompetitors: input.maxCompetitors,
         includeGsc: false,
         includeInternalLinks: input.includeInternalLinks,
@@ -446,6 +479,9 @@ export async function buildContentBrief(
     keyword: input.keyword,
     country: input.country,
     lang: input.lang,
+    articleType: input.articleType,
+    angle: input.angle ?? null,
+    category: input.category ?? null,
     isMultilingualSite,
     detectedLanguages,
     serpSource: serp.serpSource,

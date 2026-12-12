@@ -48,7 +48,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 - **Google Antigravity:** `agy plugin validate --strict . && agy plugin install .` → `/seo-optimize 127.0.0.1:8000`.
 - **OpenAI Codex:** `seo-web setup codex --scope project --pm pnpm` → `$seo-optimize 127.0.0.1:8000`.
-- **Cursor (`.cursor/mcp.json`):** Point `seo-check` to `"command": "seo-web", "args": ["serve"]`.
+- **Cursor (`~/.cursor/mcp.json`):** Point `seo-check` to `"command": "seo-web", "args": ["serve"]`.
 
 ---
 

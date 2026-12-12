@@ -577,9 +577,11 @@ add_action('wp_abilities_api_init', function () {
                 'post_type'              => ['type' => 'string', 'enum' => ['post', 'page'], 'default' => 'post'],
                 'slug'                   => ['type' => 'string'],
                 'excerpt'                => ['type' => 'string'],
-                'lang'                   => ['type' => 'string', 'description' => 'Optional Polylang language code (e.g., en, ko, vi)'],
-                'translation_of_post_id' => ['type' => 'integer', 'description' => 'Optional source post ID to link Polylang translations'],
+                'lang'                   => ['type' => 'string', 'description' => 'Optional Polylang/WPML language code (e.g., en, ko, vi)'],
+                'translation_of_post_id' => ['type' => 'integer', 'description' => 'Optional source post ID to link Polylang/WPML translations'],
                 'featured_media_id'      => ['type' => 'integer', 'description' => 'Optional Media attachment ID for featured thumbnail'],
+                'category_ids'           => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Optional WordPress category IDs to assign'],
+                'categories'             => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Optional category names/slugs (resolved or created automatically)'],
                 'seo_title'              => ['type' => 'string'],
                 'meta_desc'              => ['type' => 'string'],
                 'focus_keyword'          => ['type' => 'string'],
@@ -611,17 +613,100 @@ add_action('wp_abilities_api_init', function () {
                 set_post_thumbnail($post_id, (int) $input['featured_media_id']);
             }
 
-            // Polylang language & translation linking if installed
-            if (!empty($input['lang']) && function_exists('pll_set_post_language')) {
-                $lang = sanitize_key((string) $input['lang']);
-                pll_set_post_language($post_id, $lang);
-                if (!empty($input['translation_of_post_id']) && function_exists('pll_get_post_translations') && function_exists('pll_save_post_translations')) {
-                    $translations = pll_get_post_translations((int) $input['translation_of_post_id']);
-                    if (!is_array($translations)) {
-                        $translations = [];
+            // Assign WordPress categories (by IDs or names/slugs) for post_type === 'post'
+            if ($post_type === 'post') {
+                $prev_cat_lang = null;
+                if (!empty($input['lang']) && has_action('wpml_switch_language')) {
+                    $prev_cat_lang = apply_filters('wpml_current_language', null);
+                    do_action('wpml_switch_language', sanitize_key((string) $input['lang']));
+                }
+
+                $cat_ids = [];
+                if (!empty($input['category_ids']) && is_array($input['category_ids'])) {
+                    foreach ($input['category_ids'] as $cid) {
+                        if ((int) $cid > 0) {
+                            $cat_ids[] = (int) $cid;
+                        }
                     }
-                    $translations[$lang] = $post_id;
-                    pll_save_post_translations($translations);
+                }
+                if (!empty($input['categories']) && is_array($input['categories'])) {
+                    foreach ($input['categories'] as $cat_name) {
+                        $name = sanitize_text_field((string) $cat_name);
+                        if ($name === '') continue;
+                        $term = get_term_by('slug', sanitize_title($name), 'category')
+                            ?: get_term_by('name', $name, 'category');
+                        if ($term && !is_wp_error($term)) {
+                            $cat_ids[] = (int) $term->term_id;
+                        } else {
+                            $inserted = wp_insert_term($name, 'category');
+                            if (!is_wp_error($inserted) && !empty($inserted['term_id'])) {
+                                $cat_ids[] = (int) $inserted['term_id'];
+                            }
+                        }
+                    }
+                }
+                if (!empty($cat_ids)) {
+                    // Auto-translate category IDs to the post's target language (WPML / Polylang)
+                    if (!empty($input['lang'])) {
+                        $target_lang = sanitize_key((string) $input['lang']);
+                        $translated_ids = [];
+                        foreach ($cat_ids as $cid) {
+                            if (function_exists('pll_get_term')) {
+                                $t_id = pll_get_term($cid, $target_lang);
+                                $translated_ids[] = $t_id ? (int) $t_id : $cid;
+                            } elseif (has_filter('wpml_object_id')) {
+                                $t_id = apply_filters('wpml_object_id', $cid, 'category', true, $target_lang);
+                                $translated_ids[] = $t_id ? (int) $t_id : $cid;
+                            } else {
+                                $translated_ids[] = $cid;
+                            }
+                        }
+                        $cat_ids = $translated_ids;
+                    }
+                    wp_set_post_categories($post_id, array_values(array_unique($cat_ids)), false);
+                }
+
+                if ($prev_cat_lang && has_action('wpml_switch_language')) {
+                    do_action('wpml_switch_language', $prev_cat_lang);
+                }
+            }
+
+            // Polylang OR WPML language & translation linking
+            if (!empty($input['lang'])) {
+                $lang = sanitize_key((string) $input['lang']);
+                $source_id = !empty($input['translation_of_post_id']) ? (int) $input['translation_of_post_id'] : 0;
+
+                if (function_exists('pll_set_post_language')) {
+                    pll_set_post_language($post_id, $lang);
+                    if ($source_id > 0 && function_exists('pll_get_post_translations') && function_exists('pll_save_post_translations')) {
+                        $translations = pll_get_post_translations($source_id);
+                        if (!is_array($translations)) {
+                            $translations = [];
+                        }
+                        $translations[$lang] = $post_id;
+                        pll_save_post_translations($translations);
+                    }
+                } elseif (has_action('wpml_set_element_language_details')) {
+                    $element_type = 'post_' . $post_type;
+                    $trid = null;
+                    $source_lang = null;
+                    if ($source_id > 0) {
+                        $trid = apply_filters('wpml_element_trid', null, $source_id, $element_type);
+                        $lang_details = apply_filters('wpml_post_language_details', null, $source_id);
+                        if (is_array($lang_details) && !empty($lang_details['language_code'])) {
+                            $source_lang = $lang_details['language_code'];
+                        }
+                    }
+                    if (!$trid) {
+                        $trid = apply_filters('wpml_element_trid', null, $post_id, $element_type);
+                    }
+                    do_action('wpml_set_element_language_details', [
+                        'element_id'           => $post_id,
+                        'element_type'         => $element_type,
+                        'trid'                 => $trid,
+                        'language_code'        => $lang,
+                        'source_language_code' => $source_lang ?: null,
+                    ]);
                 }
             }
 
@@ -733,6 +818,15 @@ add_action('wp_abilities_api_init', function () {
                     continue;
                 }
 
+                // Snapshot WPML / Polylang language before wp_update_post so status change never resets language
+                $wpml_lang_info = has_filter('wpml_post_language_details')
+                    ? apply_filters('wpml_post_language_details', null, $pid)
+                    : null;
+                $wpml_trid = has_filter('wpml_element_trid')
+                    ? apply_filters('wpml_element_trid', null, $pid, 'post_' . $post->post_type)
+                    : null;
+                $pll_lang = function_exists('pll_get_post_language') ? pll_get_post_language($pid) : null;
+
                 $res = wp_update_post([
                     'ID'          => $pid,
                     'post_status' => 'publish',
@@ -740,6 +834,18 @@ add_action('wp_abilities_api_init', function () {
                 if (is_wp_error($res)) {
                     $published[] = ['post_id' => $pid, 'error' => $res->get_error_message()];
                     continue;
+                }
+
+                if ($pll_lang && function_exists('pll_set_post_language')) {
+                    pll_set_post_language($pid, $pll_lang);
+                } elseif (is_array($wpml_lang_info) && !empty($wpml_lang_info['language_code']) && has_action('wpml_set_element_language_details')) {
+                    do_action('wpml_set_element_language_details', [
+                        'element_id'           => $pid,
+                        'element_type'         => 'post_' . $post->post_type,
+                        'trid'                 => $wpml_trid,
+                        'language_code'        => $wpml_lang_info['language_code'],
+                        'source_language_code' => $wpml_lang_info['source_language_code'] ?? null,
+                    ]);
                 }
 
                 seo_check_mcp_record_audit_log('publish-draft', $pid, ['post_status' => $old_status], ['post_status' => 'publish']);
@@ -755,6 +861,71 @@ add_action('wp_abilities_api_init', function () {
             return [
                 'total'     => count($published),
                 'published' => $published,
+            ];
+        },
+        'meta' => ['mcp' => ['public' => true]],
+    ]);
+
+    // 10. List WordPress categories (with optional Polylang/WPML language filter)
+    wp_register_ability('seo-fix/list-categories', [
+        'label'        => 'List WordPress Categories',
+        'description'  => 'Returns available WordPress post categories (term_id, name, slug, count) for assigning categories during draft creation.',
+        'category'     => 'seo-fix',
+        'input_schema' => [
+            'type'       => 'object',
+            'properties' => [
+                'lang' => ['type' => 'string', 'description' => 'Optional language code (e.g., en, ko, vi) for Polylang/WPML'],
+            ],
+        ],
+        'permission_callback' => fn() => current_user_can('edit_posts'),
+        'execute_callback'    => function (array $input) {
+            $args = [
+                'taxonomy'   => 'category',
+                'hide_empty' => false,
+                'number'     => 100,
+            ];
+            $prev_wpml_lang = null;
+            if (!empty($input['lang'])) {
+                $req_lang = sanitize_key((string) $input['lang']);
+                if (function_exists('pll_get_term_language')) {
+                    $args['lang'] = $req_lang;
+                } elseif (has_action('wpml_switch_language')) {
+                    $prev_wpml_lang = apply_filters('wpml_current_language', null);
+                    do_action('wpml_switch_language', $req_lang);
+                }
+            }
+            $terms = get_terms($args);
+            if ($prev_wpml_lang && has_action('wpml_switch_language')) {
+                do_action('wpml_switch_language', $prev_wpml_lang);
+            }
+            if (is_wp_error($terms)) {
+                return $terms;
+            }
+            $categories = [];
+            foreach ($terms as $t) {
+                $term_lang = null;
+                if (function_exists('pll_get_term_language')) {
+                    $term_lang = pll_get_term_language($t->term_id) ?: null;
+                } elseif (has_filter('wpml_element_language_code')) {
+                    $term_lang = apply_filters('wpml_element_language_code', null, [
+                        'element_id'   => $t->term_id,
+                        'element_type' => 'category',
+                    ]);
+                }
+                if (!empty($input['lang']) && $term_lang && $term_lang !== sanitize_key((string) $input['lang'])) {
+                    continue;
+                }
+                $categories[] = [
+                    'id'    => (int) $t->term_id,
+                    'name'  => $t->name,
+                    'slug'  => $t->slug,
+                    'count' => (int) $t->count,
+                    'lang'  => $term_lang,
+                ];
+            }
+            return [
+                'total'      => count($categories),
+                'categories' => $categories,
             ];
         },
         'meta' => ['mcp' => ['public' => true]],

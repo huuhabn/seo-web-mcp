@@ -1,4 +1,8 @@
-import type { ContentBriefOutput, ContentScoreOutput } from "../schemas/content.schema.js";
+import type {
+  ContentBriefOutput,
+  ContentScoreOutput,
+  ContentTrendsOutput,
+} from "../schemas/content.schema.js";
 import type { DoctorOutput } from "../schemas/doctor.schema.js";
 import type { RankCheckOutput, RankReportOutput } from "../schemas/rank.schema.js";
 
@@ -219,6 +223,29 @@ export function renderContentScoreUi(res: ContentScoreOutput): string {
     for (const f of res.fixes) {
       lines.push(`    • ${f}`);
     }
+  }
+  return lines.join("\n");
+}
+
+export function renderContentTrendsUi(res: ContentTrendsOutput): string {
+  const lines: string[] = [
+    "",
+    `${c.bold(c.cyan("seo-web content trends"))} "${c.bold(res.topic)}" ${c.dim(`(${res.country}/${res.lang} · category: ${res.category})`)}`,
+    "",
+  ];
+  if (res.topics.length === 0) {
+    lines.push(c.yellow("  No trending topics found."));
+  } else {
+    res.topics.forEach((t, idx) => {
+      const num = String(idx + 1).padStart(2);
+      const src = c.dim(`[${t.source}${t.publisher ? ` · ${t.publisher}` : ""}]`);
+      lines.push(`  ${c.cyan(`${num}.`)} ${c.bold(t.title)} ${src}`);
+      lines.push(`      ${c.dim("Angle:")} ${t.suggestedAngle}`);
+      if (t.url) lines.push(`      ${c.dim(t.url)}`);
+    });
+  }
+  if (res.runtimeErrors.length > 0) {
+    lines.push("", c.yellow(`  ⚠ Warnings: ${res.runtimeErrors.join(" | ")}`));
   }
   return lines.join("\n");
 }

@@ -5,7 +5,7 @@
   **Automated, lightweight, and high-precision SEO audit & remediation for AI agents, CI/CD, WordPress, and GSC.**
 
   [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
-  ![Version](https://img.shields.io/badge/version-1.7.0-blue)
+  ![Version](https://img.shields.io/badge/version-1.7.1-blue)
   ![License](https://img.shields.io/badge/license-MIT-green)
 
   **English** | [Tiếng Việt](./README.vi.md)
@@ -27,7 +27,7 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
   - `onpage-rich` (`schema` & `dom`): Canvas 2D SERP pixel width, heading hierarchy, Open Graph + reachable `og:image`, **2026 Schema.org Rich Results** (`Product`, `Article`, `LocalBusiness`, `SoftwareApplication`, `Event`, `VideoObject`, `JobPosting`, `Review`, `AggregateRating`, `BreadcrumbList`, JSON-LD image HTTP 200 verification, and 2023–2026 deprecated rich result guard), **`media-optimization`** (CLS dimensions, above-the-fold `loading="lazy"`, >200KB legacy formats), **E-E-A-T & citability** (auto-tailored via `meta.siteType`), and zero-latency **`security-headers`**.
   - `ai-geo`: `/llms.txt` validation, 3-tier AI crawler policy (**Search**, **User-triggered**, **Training**) + `Content-Signal` parsing, semantic landmarks, and declarative `WebMCP` detection.
 - **Core Web Vitals CDP Trace + Lab INP:** 4-phase LCP breakdown, CLS session windows + shifted nodes, synthetic **Lab INP** (`--inp` with 3-phase breakdown), render-blocking resources, and optional CrUX p75 field data.
-- **WordPress MCP + REST Fallback & Block Inspector:** Hardened MU-Plugin (`wordpress-plugin/seo-check-abilities.php`: 6 abilities, `edit_posts` transport guard, post revisions, audit log, 301 redirects, Yoast/Rank Math/AIOSEO/SEOPress) plus built-in **WordPress REST API fallback** (`seo_wp_rest`) for WP < 6.9 and Gutenberg/Elementor JSON inspection.
+- **WordPress MCP + REST Fallback & Block Inspector:** Hardened MU-Plugin (`wordpress-plugin/seo-mcp-abilities.php`: 6 abilities, `edit_posts` transport guard, post revisions, audit log, 301 redirects, Yoast/Rank Math/AIOSEO/SEOPress) plus built-in **WordPress REST API fallback** (`seo_wp_rest`) for WP < 6.9 and Gutenberg/Elementor JSON inspection.
 - **Google Search Console (GSC) API Remediation:** Zero-dependency RS256 Service Account JWT + OAuth 2.0 (`gsc login` auto-updates `.env` and auto-refreshes on 401), daily quota guard (2,000/day + 600/min) + disk cache, GSC Web UI `Table.csv` import, 28d traffic drop & keyword cannibalization detection, and automated remediation playbooks for *"Pages aren't indexed"* and *"Items are invalid"*.
 - **Keyword Rank Tracking (2-Tier: GSC + Live SERP APIs):** Reuses GSC Search Analytics or queries **Serper.dev**, **SerpApi**, and **DataForSEO** with 24h daily disk cache, `--dry-run` credit estimation, JSONL history snapshots, Striking Distance (4–20) & AI Overview citation tracking, and competitor Share of Voice.
 - **Multi-Language SEO Article Writing (Agent-Native + WordPress Draft):** `seo_content_brief` researches SERP competitors (with safe Puppeteer fallback that stops on `/sorry/` CAPTCHA), auto-detects `hreflang` multilingual sites (`localizedBriefs` + language-scoped internal links), and `seo_content_score` grades SEO/E-E-A-T/AI-GEO/JSON-LD before pushing a WordPress `draft` via `seo_wp_rest`.
@@ -35,7 +35,7 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 
 ---
 
-## 16 MCP Tools & 6 Bundled Agent Skills
+## 17 MCP Tools & 6 Bundled Agent Skills
 
 | Tool | Purpose | Mode |
 | :--- | :--- | :--- |
@@ -52,7 +52,8 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 | `seo_gsc_sitemaps` | List, inspect submitted-vs-indexed gaps, and re-submit sitemaps to GSC. | Full |
 | `seo_rank_check` | Check keyword ranks via Live SERP (Serper/SerpApi/DataForSEO) or GSC, with 24h cache & JSONL history. | Full |
 | `seo_rank_report` | Aggregate rank trends, Striking Distance (4–20), AI Overview citations, cannibalization & Share of Voice. | Full |
-| `seo_content_brief` | SERP competitor research, `hreflang` multilingual detection, PAA, GSC queries & sitemap internal links. | Full |
+| `seo_content_brief` | SERP competitor research, `hreflang` multilingual detection, intentional `angle`/`articleType`, PAA, GSC & sitemap links. | Full |
+| `seo_content_trends` | Discover trending industry news & rising GSC topics (Serper News, Google News RSS) for editorial categories. | Full |
 | `seo_content_score` | Offline SEO/E-E-A-T/AI-GEO & JSON-LD quality scorer (0–100) for Markdown/HTML drafts. | Full |
 | `seo_doctor` | Read-only preflight check for Node.js, Chromium, cache dir, CrUX, GSC, and Live SERP API keys. | Full |
 
@@ -156,7 +157,8 @@ seo-web wp inspect-blocks 77 --type posts
 seo-web gsc audit --source auto --gsc-csv ./Table.csv --max-urls 30
 seo-web rank check ecocoir.vn --keywords "coco coir mat,coir erosion control" --dry-run
 seo-web rank diff ecocoir.vn --days 28
-seo-web content brief "coco coir mat" --url https://ecocoir.vn --languages "en:us,vi:vn"
+seo-web content trends "coco coir" --url https://ecocoir.vn --country vn --lang vi --category tin-tuc
+seo-web content brief "coco coir mat" --url https://ecocoir.vn --languages "en:us,ko:kr,vi:vn" --type news --angle "B2B export 2026"
 seo-web content score ./draft.md --keyword "coco coir mat" --title "Coco Coir Mat Guide" --lang en
 seo-web export <auditId> --format action-plan --gsc-report <gscReport.json> --rank-report <rankReport.json> -o ACTION-PLAN.md
 seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-results.sarif

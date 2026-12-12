@@ -11,6 +11,7 @@ import {
 import { browserPool } from "../browser/browser-pool.js";
 import { buildContentBrief } from "../content/brief-builder.js";
 import { scoreArticleContent } from "../content/scorer.js";
+import { discoverContentTrends } from "../content/trends-researcher.js";
 import { runSeoCrawlAudit } from "../crawl/analyzer.js";
 import { runSeoCwvTrace } from "../cwv/trace-runner.js";
 import { exportSeoReport } from "../export/exporter.js";
@@ -41,6 +42,7 @@ import {
   printCliOutput,
   renderContentBriefUi,
   renderContentScoreUi,
+  renderContentTrendsUi,
   renderDoctorUi,
   renderRankCheckUi,
   renderRankReportUi,
@@ -948,11 +950,23 @@ export function createCliProgram(): Command {
     .option("--country <gl>", "Google country code", "vn")
     .option("--lang <hl>", "Google language code", "vi")
     .option("--languages <list>", "Comma-separated lang:country pairs for multilingual sites (e.g., vi:vn,en:us)")
+    .option("--type <articleType>", "guide | news | case-study | comparison | product-launch", "guide")
+    .option("--angle <angle>", "Intentional editorial angle or goal")
+    .option("--category <category>", "Target WordPress category slug/name (e.g., tin-tuc, news)")
     .option("--competitors <urls>", "Comma-separated competitor URLs")
     .action(
       async (
         keyword: string,
-        opts: { url?: string; country: string; lang: string; languages?: string; competitors?: string }
+        opts: {
+          url?: string;
+          country: string;
+          lang: string;
+          languages?: string;
+          type: "guide" | "news" | "case-study" | "comparison" | "product-launch";
+          angle?: string;
+          category?: string;
+          competitors?: string;
+        }
       ) => {
         const competitorUrls = opts.competitors
           ? opts.competitors.split(",").map((s) => s.trim()).filter(Boolean)
@@ -975,6 +989,9 @@ export function createCliProgram(): Command {
                 url: opts.url,
                 country: opts.country,
                 lang: opts.lang,
+                articleType: opts.type,
+                angle: opts.angle,
+                category: opts.category,
                 languages,
                 competitorUrls,
               },
@@ -983,6 +1000,36 @@ export function createCliProgram(): Command {
           { quiet: isQuiet() }
         );
         printCliOutput(result, renderContentBriefUi, { json: isJson() });
+      }
+    );
+
+  contentCmd
+    .command("trends <topic>")
+    .description("Discover trending news & GSC rising topics for an editorial category")
+    .option("--url <url>", "Optional target site URL for GSC rising queries")
+    .option("--country <gl>", "Google country code", "vn")
+    .option("--lang <hl>", "Google language code", "vi")
+    .option("--category <cat>", "Editorial category context", "news")
+    .option("--max <n>", "Maximum trending topics", "10")
+    .action(
+      async (
+        topic: string,
+        opts: { url?: string; country: string; lang: string; category: string; max: string }
+      ) => {
+        const result = await withCliProgress(
+          `Discovering trends for "${topic}" (${opts.country}/${opts.lang})`,
+          () =>
+            discoverContentTrends({
+              topic,
+              url: opts.url,
+              country: opts.country,
+              lang: opts.lang,
+              category: opts.category,
+              maxTopics: Number(opts.max),
+            }),
+          { quiet: isQuiet() }
+        );
+        printCliOutput(result, renderContentTrendsUi, { json: isJson() });
       }
     );
 

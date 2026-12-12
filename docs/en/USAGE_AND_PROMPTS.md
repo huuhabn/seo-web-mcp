@@ -12,7 +12,7 @@ Complete guide to installing `seo-web`, running local & CI/CD audits, publishing
 | :--- | :--- | :--- |
 | **Next.js (App Router / TS)** | [`NEXTJS_DEMO.md`](./NEXTJS_DEMO.md) | `generateMetadata`, SSR/CSR Parity (`'use client'`), `next/image` + `media-optimization`, Lab INP (`--inp`), `app/sitemap.ts`, Git Baseline PR gates, Security Headers. |
 | **Laravel 11+ (Blade / Inertia / SaaS)** | [`LARAVEL_DEMO.md`](./LARAVEL_DEMO.md) | Blade layouts/components, Inertia/Livewire SSR, `@push('schema')` (2026 Schema), N+1 TTFB + Lab INP, `spatie/laravel-sitemap`, `SecurityHeadersMiddleware`, Multi-Tenant SaaS. |
-| **WordPress (MCP + REST Fallback)** | [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md) | `WordPress/mcp-adapter`, MU-Plugin `seo-check-abilities.php` (6 abilities + audit log + 301 + AIOSEO/SEOPress), **WP REST fallback (`seo_wp_rest`) for WP < 6.9**, Elementor/Gutenberg inspector. |
+| **WordPress (MCP + REST Fallback)** | [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md) | `WordPress/mcp-adapter`, MU-Plugin `seo-mcp-abilities.php` (6 abilities + audit log + 301 + AIOSEO/SEOPress), **WP REST fallback (`seo_wp_rest`) for WP < 6.9**, Elementor/Gutenberg inspector. |
 | **Google Search Console (GSC) API** | [`GSC_DEMO.md`](./GSC_DEMO.md) | RS256 Service Account / OAuth `gsc login`, 2,000/day Quota Guard, *"Pages aren't indexed"* & *"Items are invalid"*, `Table.csv` import, traffic drops & cannibalization, `seo-gsc-fix`. |
 
 ---
@@ -60,7 +60,7 @@ Invoke `$seo-audit`, `$seo-optimize`, `$seo-wp-optimize`, or `$seo-gsc-fix` in C
 
 ### Cursor
 
-Add to `.cursor/mcp.json`:
+Add to `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -77,7 +77,7 @@ Add to `.cursor/mcp.json`:
 
 ### Optional WordPress & GSC Environment Variables
 
-- **WordPress 6.9+ (`mcp-adapter`):** Install `WordPress/mcp-adapter`, copy `wordpress-plugin/seo-check-abilities.php` into `wp-content/mu-plugins/`, and set `WP_MCP_AUTH_TOKEN="Basic <base64>"` (see [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md)).
+- **WordPress 6.9+ (`mcp-adapter`):** Install `WordPress/mcp-adapter`, copy `wordpress-plugin/seo-mcp-abilities.php` into `wp-content/mu-plugins/`, and set `WP_MCP_AUTH_TOKEN="Basic <base64>"` (see [`WORDPRESS_DEMO.md`](./WORDPRESS_DEMO.md)).
 - **WordPress < 6.9 (no plugin needed):** Set `WP_SITE_URL` + `WP_MCP_AUTH_TOKEN` (or `WP_USERNAME` + `WP_APP_PASSWORD`) to use `seo_wp_rest`.
 - **Google Search Console API:** Set `GSC_SITE_URL` + `GOOGLE_APPLICATION_CREDENTIALS` (or run `seo-web gsc login`, see [`GSC_DEMO.md`](./GSC_DEMO.md)).
 

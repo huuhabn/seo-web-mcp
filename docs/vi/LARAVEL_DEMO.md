@@ -54,7 +54,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 - **Google Antigravity:** `agy plugin validate --strict . && agy plugin install .` → gọi `/seo-audit` hoặc `/seo-optimize`.
 - **OpenAI Codex:** `seo-web setup codex --scope project --pm pnpm` → gọi `$seo-audit` hoặc `$seo-optimize`.
-- **Cursor (`.cursor/mcp.json`):** Trỏ tới `seo-web serve`.
+- **Cursor (`~/.cursor/mcp.json`):** Trỏ tới `seo-web serve`.
 
 ---
 

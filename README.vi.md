@@ -5,7 +5,7 @@
   **Giải pháp kiểm toán và tối ưu hóa công cụ tìm kiếm tự động, nhẹ và chuẩn xác cho AI Agent, CI/CD, WordPress & GSC.**
 
   [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
-  ![Version](https://img.shields.io/badge/version-1.7.0-blue)
+  ![Version](https://img.shields.io/badge/version-1.7.1-blue)
   ![License](https://img.shields.io/badge/license-MIT-green)
 
   [English](./README.md) | **Tiếng Việt**
@@ -27,7 +27,7 @@ Hỗ trợ song song **`npm` và `pnpm`**, đóng gói vượt chuẩn `agy plug
   - `onpage-rich` (`schema` & `dom`): Đo pixel width bằng Canvas 2D, heading hierarchy, Open Graph + check `og:image`, **Schema.org Rich Results 2026** (`Product`, `Article`, `LocalBusiness`, `SoftwareApplication`, `Event`, `VideoObject`, `JobPosting`, `Review`, `AggregateRating`, `BreadcrumbList`, xác thực HTTP 200 cho URL ảnh JSON-LD, cảnh báo loại đã ngừng hỗ trợ 2023–2026), **`media-optimization`** (thiếu `width`/`height`, ảnh đầu trang `loading="lazy"`, ảnh >200KB chưa chuyển WebP/AVIF), **E-E-A-T & citability** theo `meta.siteType`, và **`security-headers`**.
   - `ai-geo`: Kiểm tra `/llms.txt`, tách 3 tầng bot AI (**Search**, **User-triggered**, **Training**) + `Content-Signal`, thẻ ngữ nghĩa và `WebMCP`.
 - **Core Web Vitals + Lab INP:** Phân rã 4 pha LCP, CLS Session Window + node dịch chuyển, đo **Lab INP** (`--inp` phân rã 3 pha), tài nguyên chặn render và CrUX p75.
-- **WordPress MCP + REST API Fallback:** MU-Plugin nâng cấp (`wordpress-plugin/seo-check-abilities.php`: 6 abilities, siết quyền `edit_posts`, Post Revision, Audit Log, 301 Redirect, hỗ trợ Yoast/Rank Math/AIOSEO/SEOPress) cùng module **WordPress REST API fallback** (`seo_wp_rest`) cho site WP < 6.9 và inspector cho Gutenberg/Elementor.
+- **WordPress MCP + REST API Fallback:** MU-Plugin nâng cấp (`wordpress-plugin/seo-mcp-abilities.php`: 6 abilities, siết quyền `edit_posts`, Post Revision, Audit Log, 301 Redirect, hỗ trợ Yoast/Rank Math/AIOSEO/SEOPress) cùng module **WordPress REST API fallback** (`seo_wp_rest`) cho site WP < 6.9 và inspector cho Gutenberg/Elementor.
 - **Google Search Console (GSC) API:** Xác thực Service Account RS256 không phụ thuộc ngoài + OAuth 2.0 (`gsc login` tự động lưu `GSC_REFRESH_TOKEN` vào `.env` và tự refresh khi gặp 401), chặn quota 2.000 lượt/ngày + cache đĩa theo ngày, import `Table.csv` từ GSC Web UI, phát hiện tụt traffic 28d & keyword cannibalization, và bản đồ tự sửa lỗi *"Pages aren't indexed"* & *"Items are invalid"*.
 - **Kiểm tra Thứ hạng Từ khóa (2 tầng GSC + Live SERP API):** Dùng GSC Search Analytics miễn phí hoặc **Serper.dev**, **SerpApi**, **DataForSEO** với cache đĩa 24h, `--dry-run` ước tính credit, lịch sử JSONL, nhóm **Striking Distance (hạng 4–20)**, trích dẫn **AI Overview** và **Share of Voice** đối thủ.
 - **Viết bài chuẩn SEO Đa ngôn ngữ (Agent-Native + WordPress Draft):** `seo_content_brief` phân tích đối thủ SERP (có Puppeteer fallback tự dừng an toàn khi gặp `/sorry/` CAPTCHA), tự nhận diện site đa ngôn ngữ qua `hreflang` (`localizedBriefs` + lọc internal link đúng nhánh ngôn ngữ), và `seo_content_score` chấm điểm SEO/E-E-A-T/AI-GEO/JSON-LD trước khi đẩy bản `draft` lên WordPress qua `seo_wp_rest`.
@@ -35,7 +35,7 @@ Hỗ trợ song song **`npm` và `pnpm`**, đóng gói vượt chuẩn `agy plug
 
 ---
 
-## Bộ 16 MCP Tools & 6 Agent Skills
+## Bộ 17 MCP Tools & 6 Agent Skills
 
 | Tool | Chức năng chính | Chế độ |
 | :--- | :--- | :--- |
@@ -52,7 +52,8 @@ Hỗ trợ song song **`npm` và `pnpm`**, đóng gói vượt chuẩn `agy plug
 | `seo_gsc_sitemaps` | Liệt kê, kiểm tra chênh lệch `submitted` vs `indexed` và gửi lại sitemap lên GSC. | Đầy đủ |
 | `seo_rank_check` | Kiểm tra thứ hạng từ khóa qua Live SERP (Serper/SerpApi/DataForSEO) hoặc GSC, lưu snapshot JSONL & cache 24h. | Đầy đủ |
 | `seo_rank_report` | Tổng hợp xu hướng tăng/giảm hạng, Striking Distance (4–20), AI Overview citations, cannibalization & Share of Voice. | Đầy đủ |
-| `seo_content_brief` | Nghiên cứu đối thủ SERP, tự phát hiện `hreflang` đa ngôn ngữ, PAA, GSC queries & internal links từ sitemap. | Đầy đủ |
+| `seo_content_brief` | Nghiên cứu đối thủ SERP, tự phát hiện `hreflang` đa ngôn ngữ, `angle`/`articleType` có chủ đích, PAA, GSC & internal links. | Đầy đủ |
+| `seo_content_trends` | Tìm xu hướng tin tức & truy vấn tăng trưởng (Serper News, Google News RSS, GSC) cho chuyên mục `tin-tuc` / `news`. | Đầy đủ |
 | `seo_content_score` | Chấm điểm bài viết Markdown/HTML (0–100) theo chuẩn SEO, E-E-A-T, AI/GEO & JSON-LD (hỗ trợ cả CJK). | Đầy đủ |
 | `seo_doctor` | Preflight read-only kiểm tra Node.js, Chromium, thư mục cache, CrUX, GSC và Live SERP API keys. | Đầy đủ |
 
@@ -156,7 +157,8 @@ seo-web wp inspect-blocks 77 --type posts
 seo-web gsc audit --source auto --gsc-csv ./Table.csv --max-urls 30
 seo-web rank check ecocoir.vn --keywords "thảm xơ dừa,lưới xơ dừa" --dry-run
 seo-web rank diff ecocoir.vn --days 28
-seo-web content brief "thảm xơ dừa" --url https://ecocoir.vn --languages "vi:vn,en:us"
+seo-web content trends "xơ dừa" --url https://ecocoir.vn --country vn --lang vi --category tin-tuc
+seo-web content brief "thảm xơ dừa" --url https://ecocoir.vn --languages "vi:vn,en:us,ko:kr" --type news --angle "Xuất khẩu B2B 2026"
 seo-web content score ./draft.md --keyword "thảm xơ dừa" --title "Thảm xơ dừa chuẩn SEO" --lang vi
 seo-web export <auditId> --format action-plan --gsc-report <gscReport.json> --rank-report <rankReport.json> -o ACTION-PLAN.md
 seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-results.sarif

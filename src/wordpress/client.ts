@@ -224,7 +224,7 @@ export async function runWordPressRestAction(
       seoPlugin: input.seoPlugin,
       updatedFields: Object.keys(meta),
       note:
-        "If WordPress ignores protected meta keys over REST API, ensure show_in_rest is enabled or install wordpress-plugin/seo-check-abilities.php.",
+        "If WordPress ignores protected meta keys over REST API, ensure show_in_rest is enabled or install wordpress-plugin/seo-mcp-abilities.php.",
     };
   }
 
@@ -249,6 +249,24 @@ export async function runWordPressRestAction(
     };
   }
 
+  if (input.action === "list-categories") {
+    const qs = new URLSearchParams({ per_page: "100" });
+    if (input.lang) qs.set("lang", input.lang);
+    const cats = await wpFetchJson<Array<{ id: number; name: string; slug: string; count: number }>>(
+      `${origin}/wp-json/wp/v2/categories?${qs.toString()}`
+    );
+    return {
+      action: "list-categories",
+      total: cats.length,
+      categories: cats.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        count: c.count,
+      })),
+    };
+  }
+
   if (input.action === "create-draft") {
     if (!input.title || !input.content) {
       throw new Error("title and content are required for action='create-draft'.");
@@ -261,6 +279,31 @@ export async function runWordPressRestAction(
       canonical: input.canonical,
     });
 
+    const resolvedCatIds: number[] = [...(input.categoryIds ?? [])];
+    if (input.postType === "posts" && input.categories && input.categories.length > 0) {
+      const existing = await wpFetchJson<Array<{ id: number; name: string; slug: string }>>(
+        `${origin}/wp-json/wp/v2/categories?per_page=100`
+      );
+      for (const rawName of input.categories) {
+        const name = rawName.trim();
+        if (!name) continue;
+        const match = existing.find(
+          (c) =>
+            c.name.toLowerCase() === name.toLowerCase() ||
+            c.slug.toLowerCase() === name.toLowerCase()
+        );
+        if (match) {
+          resolvedCatIds.push(match.id);
+        } else {
+          const createdCat = await wpFetchJson<{ id: number }>(
+            `${origin}/wp-json/wp/v2/categories`,
+            { method: "POST", body: JSON.stringify({ name }) }
+          );
+          resolvedCatIds.push(createdCat.id);
+        }
+      }
+    }
+
     const payload: Record<string, unknown> = {
       title: input.title,
       content: input.content,
@@ -269,6 +312,7 @@ export async function runWordPressRestAction(
       ...(input.excerpt ? { excerpt: input.excerpt } : {}),
       ...(input.lang ? { lang: input.lang } : {}),
       ...(input.featuredMediaId ? { featured_media: input.featuredMediaId } : {}),
+      ...(resolvedCatIds.length > 0 ? { categories: Array.from(new Set(resolvedCatIds)) } : {}),
       ...(Object.keys(meta).length > 0 ? { meta } : {}),
     };
 
@@ -287,6 +331,7 @@ export async function runWordPressRestAction(
       status: created.status ?? "draft",
       slug: input.slug ?? null,
       featuredMediaId: input.featuredMediaId ?? null,
+      categoryIds: resolvedCatIds,
       link: created.link,
       lang: input.lang ?? null,
     };

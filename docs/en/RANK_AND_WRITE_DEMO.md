@@ -34,8 +34,14 @@ seo-web export aud_20260401_abc123 --format action-plan --rank-report rank-repor
 3. **Publish Draft:** Pushes the approved article(s) to WordPress with `status: "draft"` via `seo_wp_rest`.
 
 ```bash
+# Discover trending news topics for a category (Serper News / Google News RSS / GSC rising)
+seo-web content trends "coco coir" --url https://ecocoir.vn --country vn --lang vi --category tin-tuc
+
+# Intentional editorial brief (e.g. news or case-study with custom angle & category)
+seo-web content brief "coco coir export" --url https://ecocoir.vn --type news --angle "Korea B2B demand 2026" --category news
+
 # Multi-language brief (auto-detects hreflang + builds localizedBriefs)
-seo-web content brief "coco coir mat" --url https://ecocoir.vn --languages "en:us,vi:vn"
+seo-web content brief "coco coir mat" --url https://ecocoir.vn --languages "en:us,ko:kr,vi:vn"
 
 # Score draft with language-aware metrics
 seo-web content score ./draft.md --keyword "coco coir mat" --title "Coco Coir Mat Guide" --lang en
@@ -44,3 +50,8 @@ seo-web content score ./draft.md --keyword "coco coir mat" --title "Coco Coir Ma
 seo-web rank check ecocoir.vn --provider gsc
 seo-web rank check ecocoir.vn --provider gsc --json
 ```
+
+### Example Prompts (`/seo-write` & `/seo-rank`)
+
+- **Trending News Discovery → Draft:** `/seo-write ecocoir.vn` → *"Find trending coco coir news for category `tin-tuc`, let me pick a topic, write in `en/ko/vi`, generate thumbnail + content image, score >=85, and push drafts."*
+- **Intentional Angle Article:** `/seo-write ecocoir.vn "coco coir mat" -- angle: highway slope erosion case study for B2B contractors, category: news`

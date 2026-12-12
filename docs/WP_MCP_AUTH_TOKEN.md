@@ -64,7 +64,7 @@ env_http_headers = { Authorization = "WP_MCP_AUTH_TOKEN" }
 
 *(Vì `WP_MCP_AUTH_TOKEN` đã chứa sẵn tiền tố `Basic ...` ở Bước 2.)*
 
-- **Trong Cursor (`.cursor/mcp.json`):**
+- **Trong Cursor (`~/.cursor/mcp.json`):**
 
 ```json
 {
@@ -84,9 +84,15 @@ env_http_headers = { Authorization = "WP_MCP_AUTH_TOKEN" }
 ### Kiểm tra nhanh bằng `curl` trước khi chạy AI Agent
 
 ```bash
-curl -i -H "Authorization: $WP_MCP_AUTH_TOKEN" \
-  https://your-wp-site.com/wp-json/wp/v2/users/me
+# Nạp biến từ .env vào shell trước (nếu chưa export)
+set -a && source .env && set +a
+
+curl -i -H "Authorization: $WP_MCP_AUTH_TOKEN"  https://ecocoir.vn/wp-json/wp/v2/users/me
 ```
 
 - Nếu trả về **`HTTP 200`** kèm thông tin user `seo_agent` → Biến môi trường và quyền xác thực đã sẵn sàng.
-- Nếu trả về **`HTTP 401`** dù mật khẩu đúng → Server Apache/Nginx đang chặn header `Authorization`; cần thêm dòng `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1` vào file `.htaccess` của WordPress.
+- Nếu trả về **`HTTP 401`** dù mật khẩu đúng → Server Apache/LiteSpeed/cPanel (`lsphp`) đang chặn header `Authorization` (hoặc bạn chưa `source .env`). Hãy thêm 2 dòng sau vào đầu file `.htaccess` của WordPress:
+  ```apache
+  CGIPassAuth On
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+  ```

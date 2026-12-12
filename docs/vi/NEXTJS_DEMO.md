@@ -64,7 +64,7 @@ pnpm build && PORT=3000 pnpm start
 
   Dùng `$seo-audit` hoặc `$seo-optimize`.
 
-- **Cursor (`.cursor/mcp.json`):**
+- **Cursor (`~/.cursor/mcp.json`):**
 
   ```json
   {

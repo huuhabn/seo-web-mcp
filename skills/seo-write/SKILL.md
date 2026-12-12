@@ -9,12 +9,16 @@ Build research-backed, E-E-A-T and AI/GEO-ready articles and push them safely as
 
 ## Auto-Start & Grill-to-Decide Protocol
 
-### Step 0: Auto-Research Immediately (`seo_content_brief`)
+### Step 0: Auto-Research Immediately (`seo_content_trends` / `seo_content_brief`)
 
-- If no keyword/topic was provided, ask **1 question**: *"Enter the primary keyword or article topic (include a domain to auto-suggest internal links):"*
-- Immediately call `seo_content_brief(keyword, url?, country, lang)`:
-  - Uses `SERPER_API_KEY` / `SERPAPI_KEY` / `DATAFORSEO_AUTH` if configured, or falls back to Puppeteer Google Search (stops cleanly on `/sorry/` CAPTCHA without bypassing).
-  - Extracts competitor H1–H3 outlines, median/recommended word count, PAA questions, semantic terms, GSC related queries, and internal link candidates from sitemap.
+- If no keyword/topic was provided, ask **1 question**: *"Enter the primary keyword, article topic, or news trend seed (include a domain to auto-suggest internal links):"*
+- **Trending / News Discovery Mode (when user asks to find trends for `news` / `tin-tuc`):**
+  1. Immediately call `seo_content_trends(topic, url?, country, lang, category)` to pull timely topics from Serper News / Google News RSS / GSC rising queries.
+  2. Present the top trending angles via `ask_question` (`(Recommended)` first) so the user can click which story to write.
+- **Brief Building (`seo_content_brief`):**
+  - Immediately call `seo_content_brief(keyword, url?, country, lang, articleType?, angle?, category?)`:
+    - Uses `SERPER_API_KEY` / `SERPAPI_KEY` / `DATAFORSEO_AUTH` if configured, or falls back to Puppeteer Google Search (stops cleanly on `/sorry/` CAPTCHA without bypassing).
+    - Extracts competitor H1–H3 outlines, median/recommended word count, PAA questions, semantic terms, GSC related queries, and internal link candidates from sitemap.
 - If Puppeteer hits CAPTCHA and no competitor URLs are available, grill with **1 choice**: **[A]** Paste 1–3 competitor URLs (`competitorUrls`), **[B]** Proceed using GSC + internal site context only, **[C]** Configure `SERPER_API_KEY`.
 
 ### Step 1: Grill-to-Decide (Click-to-Select — At Most 1–2 Choices)
@@ -24,7 +28,7 @@ Before drafting, ask concisely only if ambiguous using the interactive click-to-
   Read the exact `detectedLanguages` array returned by `seo_content_brief` (e.g., `en`, `ko`, `vi` — never hardcode or assume only 2 languages). Then grill with:
   > Multilingual site detected (**`<list all detectedLanguages>`**). How would you like to proceed? **(Recommended)** Write & score all `<N>` languages in parallel (using `localizedBriefs` per market, language-scoped internal links, `inLanguage` JSON-LD, and `<N>` linked `hreflang`/Polylang/WPML WordPress drafts) | Write primary language only | Write primary language first, then localize naturally into the remaining languages.
 - **Angle & Target Audience:** Confirm search intent (`informational` / `commercial` / `transactional`), tone, and target market (`vi` / `en`).
-- **WordPress Target (Draft Publishing):** Always pass `siteUrl` directly from the prompt's URL (do **not** require `WP_SITE_URL` in `.env` when URL is already known). Check WordPress MCP (`mcp-adapter-discover-abilities`) first, or `seo_wp_rest` (requires `WP_MCP_AUTH_TOKEN` or `WP_USERNAME` + `WP_APP_PASSWORD`), and ask whether to push the finished article(s) as WordPress **`draft`** after scoring.
+- **WordPress Target & Categories (Draft Publishing):** Always pass `siteUrl` directly from the prompt's URL (do **not** require `WP_SITE_URL` in `.env` when URL is already known). Check WordPress MCP (`mcp-adapter-discover-abilities`) first, or `seo_wp_rest` (requires `WP_MCP_AUTH_TOKEN` or `WP_USERNAME` + `WP_APP_PASSWORD`). Fetch existing WordPress categories via `seo-fix/list-categories` (or `seo_wp_rest(action: "list-categories")`), recommend the best matching category (or let the user pick/enter one), and ask whether to push the finished article(s) as WordPress **`draft`** after scoring.
 
 ### Step 2: Visuals, Draft & Self-Verify (`seo_content_score`)
 
