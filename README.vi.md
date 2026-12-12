@@ -57,30 +57,24 @@ Hỗ trợ song song **`npm` và `pnpm`**, đóng gói vượt chuẩn `agy plug
 ## Kiến trúc & Luồng xử lý (Workflow)
 
 ```mermaid
-flowchart LR
-    U["URL / Domain<br/>ecocoir.vn · localhost:3000"] --> P0["Pha 0: Tự động chẩn đoán"]
+flowchart TD
+    U["URL / Domain (ecocoir.vn · localhost:3000)"] --> P0
 
-    subgraph P0["Pha 0: Thu thập bằng chứng (Read-Only)"]
-        LH["Lighthouse 13 + SEO Pro<br/>seo · ssr-parity · onpage-rich · ai-geo"]
-        CWV["CWV CDP Trace<br/>4-pha LCP · CLS · Lab INP"]
-        CR["Sitemap Crawler<br/>trùng lặp · hreflang · html_lang_mismatch"]
-        GSC["GSC API / Table.csv<br/>chưa index · lỗi schema · cannibalization"]
+    subgraph P0["Pha 0 · Tự động chẩn đoán (Read-Only)"]
+        direction LR
+        LH["Lighthouse 13 + SEO Pro"]
+        CWV["CWV + Lab INP"]
+        CR["Sitemap + hreflang"]
+        GSC["GSC API / CSV"]
     end
 
-    P0 --> G["Pha 1: Grill-to-Decide Gate<br/>Bảng tóm tắt 1 màn hình + Chọn A/B/C<br/>+ Cannibalization Guard"]
+    P0 --> G{"Pha 1 · Grill-to-Decide<br/>+ Cannibalization Guard"}
 
-    G -->|Next.js / Laravel| OPT["seo-optimize<br/>Sửa SSR · Schema · CWV"]
-    G -->|WordPress| WP["seo-wp-optimize<br/>MCP seo-fix/* · REST Fallback"]
-    G -->|Lỗi GSC| GFIX["seo-gsc-fix<br/>Sửa Canonical · Rich Results"]
+    G -->|Next.js / Laravel| OPT["seo-optimize"]
+    G -->|WordPress| WP["seo-wp-optimize"]
+    G -->|GSC & Schema| GFIX["seo-gsc-fix"]
 
-    OPT --> V["Pha 3: Verify & Xuất báo cáo"]
-    WP --> V
-    GFIX --> V
-
-    subgraph V["Kiểm tra Regression & Xuất File"]
-        CMP["seo_compare_audits<br/>noCache: true · regressedCount == 0"]
-        EXP["ACTION-PLAN.md · SARIF 2.1.0<br/>Markdown · report.html"]
-    end
+    OPT & WP & GFIX --> V["Pha 2 · Verify (noCache) & Xuất báo cáo<br/>ACTION-PLAN.md · SARIF · report.html"]
 ```
 
 ---

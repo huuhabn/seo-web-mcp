@@ -57,30 +57,24 @@ Supports both **`npm` and `pnpm`**, with strict-validated native packaging for *
 ## Architecture & Agentic Workflow
 
 ```mermaid
-flowchart LR
-    U["URL / Domain<br/>ecocoir.vn · localhost:3000"] --> P0["Phase 0: Auto-Diagnostics"]
+flowchart TD
+    U["URL / Domain (ecocoir.vn · localhost:3000)"] --> P0
 
-    subgraph P0["Phase 0: Read-Only Evidence"]
-        LH["Lighthouse 13 + SEO Pro<br/>seo · ssr-parity · onpage-rich · ai-geo"]
-        CWV["CWV CDP Trace<br/>4-phase LCP · CLS · Lab INP"]
-        CR["Sitemap Crawler<br/>duplicates · hreflang · html_lang_mismatch"]
-        GSC["GSC API / Table.csv<br/>not-indexed · invalid-items · cannibalization"]
+    subgraph P0["Phase 0 · Auto-Diagnostics (Read-Only)"]
+        direction LR
+        LH["Lighthouse 13 + SEO Pro"]
+        CWV["CWV + Lab INP"]
+        CR["Sitemap + hreflang"]
+        GSC["GSC API / CSV"]
     end
 
-    P0 --> G["Phase 1: Grill-to-Decide Gate<br/>1-Screen Findings + A/B/C Choices<br/>+ Cannibalization Guard"]
+    P0 --> G{"Phase 1 · Grill-to-Decide<br/>+ Cannibalization Guard"}
 
-    G -->|Next.js / Laravel| OPT["seo-optimize<br/>Patch SSR · Schema · CWV"]
-    G -->|WordPress| WP["seo-wp-optimize<br/>MCP seo-fix/* · REST Fallback"]
-    G -->|GSC Defects| GFIX["seo-gsc-fix<br/>Fix Canonical · Video/Product Schema"]
+    G -->|Next.js / Laravel| OPT["seo-optimize"]
+    G -->|WordPress| WP["seo-wp-optimize"]
+    G -->|GSC & Schema| GFIX["seo-gsc-fix"]
 
-    OPT --> V["Phase 3: Verify & Export"]
-    WP --> V
-    GFIX --> V
-
-    subgraph V["Verify Zero Regressions & Export"]
-        CMP["seo_compare_audits<br/>noCache: true · regressedCount == 0"]
-        EXP["ACTION-PLAN.md · SARIF 2.1.0<br/>Markdown · report.html"]
-    end
+    OPT & WP & GFIX --> V["Phase 2 · Verify (noCache) & Export<br/>ACTION-PLAN.md · SARIF · report.html"]
 ```
 
 ---
