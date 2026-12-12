@@ -1,12 +1,12 @@
 {
   "name": "seo-web-mcp",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "mcpServers": {
     "seo-check": {
       "command": "npx",
       "args": [
         "-y",
-        "seo-web-mcp@1.6.1",
+        "seo-web-mcp@1.6.2",
         "serve"
       ]
     }

@@ -1,6 +1,6 @@
 {
   "name": "seo-check",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "High-performance Lighthouse 13 + SEO Pro (SSR parity, 2026 Schema deprecation, E-E-A-T, security headers, 3-tier AI/Agentic readiness), CWV CDP trace, sitemap crawl, doctor, and Action-Plan/SARIF export for Codex.",
   "skills": "./skills/",
   "mcpServers": "./.codex-plugin/mcp.json"

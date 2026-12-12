@@ -312,5 +312,57 @@ describe("seo_export_report", () => {
         )
       ).rejects.toThrow(/Invalid auditId format/);
     });
+
+    it("embeds Index Coverage Ratio and Keyword Cannibalization Guard in action-plan when gscReportPath is provided", async () => {
+      const gscReportPath = path.join(tempDir, "gsc.json");
+      await fs.writeFile(
+        gscReportPath,
+        JSON.stringify({
+          gscAuditId: "gsc_test_1",
+          siteUrl: "https://example.com/",
+          generatedAt: "2026-12-12T00:00:00.000Z",
+          sourcesUsed: ["analytics"],
+          quota: { usedToday: 10, dailyLimit: 2000, remainingToday: 1990 },
+          summary: {
+            urlsInspected: 20,
+            notIndexedUrlsCount: 5,
+            notIndexedGroupsCount: 0,
+            invalidItemGroupsCount: 0,
+            trafficDropsCount: 0,
+            cannibalizationQueriesCount: 1,
+          },
+          notIndexedGroups: [],
+          invalidItemGroups: [],
+          trafficDrops: [],
+          cannibalization: [
+            {
+              query: "coir mats",
+              urls: [
+                { url: "https://example.com/coir-mats/", clicks: 18, impressions: 300, position: 4.2 },
+                { url: "https://example.com/blog/coir-mats/", clicks: 2, impressions: 120, position: 11.8 },
+              ],
+            },
+          ],
+          note: "Click Validate Fix in GSC Web UI.",
+        }),
+        "utf-8"
+      );
+
+      const res = await exportSeoReport(
+        {
+          auditId,
+          format: "action-plan",
+          minSeverity: "warning",
+          gscReportPath,
+          includeContent: true,
+        },
+        tempDir
+      );
+
+      expect(res.content).toContain("**Index Coverage Ratio:** 75% (15/20)");
+      expect(res.content).toContain("### Keyword Cannibalization Guard");
+      expect(res.content).toContain("`coir mats`");
+      expect(res.content).toContain("`https://example.com/coir-mats/`");
+    });
   });
 });

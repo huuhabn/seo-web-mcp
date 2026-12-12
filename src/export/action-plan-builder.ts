@@ -93,14 +93,37 @@ export function buildActionPlanReport(
   }
 
   if (gscReport) {
+    const inspected = gscReport.summary.urlsInspected;
+    const indexedCount = Math.max(0, inspected - gscReport.summary.notIndexedUrlsCount);
+    const coverageRatio =
+      inspected > 0 ? `${Math.round((indexedCount / inspected) * 100)}% (${indexedCount}/${inspected})` : "N/A";
+
     lines.push(
       "---",
       "",
       "## GSC Indexing & Invalid Items Fix Matrix",
       "",
-      `- **Property:** \`${gscReport.siteUrl}\` · **URLs Inspected:** ${gscReport.summary.urlsInspected} · **Not Indexed:** ${gscReport.summary.notIndexedUrlsCount} · **Invalid Item Groups:** ${gscReport.summary.invalidItemGroupsCount}`,
+      `- **Property:** \`${gscReport.siteUrl}\` · **Index Coverage Ratio:** ${coverageRatio} · **Not Indexed:** ${gscReport.summary.notIndexedUrlsCount} · **Invalid Item Groups:** ${gscReport.summary.invalidItemGroupsCount}`,
       ""
     );
+
+    if (gscReport.cannibalization.length > 0) {
+      lines.push(
+        "### Keyword Cannibalization Guard (Verify Ownership Before Title/H1 Edits)",
+        "",
+        "| Query | Total Impressions | Competing Pages (Top Clicks/Impressions Owner First) |",
+        "| :--- | ---: | :--- |"
+      );
+      for (const c of gscReport.cannibalization.slice(0, 10)) {
+        const totalImpressions = c.urls.reduce((sum, u) => sum + u.impressions, 0);
+        const owners = c.urls
+          .slice(0, 3)
+          .map((u) => `\`${u.url}\` (${u.clicks}c/${u.impressions}i, pos ${u.position.toFixed(1)})`)
+          .join("<br>");
+        lines.push(`| \`${c.query}\` | ${totalImpressions} | ${owners} |`);
+      }
+      lines.push("");
+    }
 
     if (gscReport.notIndexedGroups.length > 0) {
       lines.push(

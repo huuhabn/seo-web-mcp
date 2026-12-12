@@ -47,6 +47,7 @@ const HreflangIssueSchema = z.object({
     "missing_self_reference",
     "missing_return_link",
     "target_error",
+    "html_lang_mismatch",
   ]),
   hreflang: z.string(),
   targetUrl: z.string().nullable(),
@@ -73,6 +74,7 @@ export const CrawlAuditOutputSchema = z.object({
     redirectIssuesCount: z.number().int().min(0),
     brokenPagesCount: z.number().int().min(0),
     hreflangIssuesCount: z.number().int().min(0),
+    queryParamUrlsCount: z.number().int().min(0).optional(),
   }),
   issues: z.object({
     duplicates: z.object({

@@ -34,6 +34,7 @@ Present a **compact 1-screen findings table** (scores + top P0/P1 defects + writ
    > - **[A - Khuyên dùng]** Quét & tối ưu cả 2 ngôn ngữ + sửa đối xứng `hreflang`
    > - **[B]** Chỉ tối ưu URL vừa nhập (`<url>`)
 3. **If Write Channel IS Connected:**
+   - **Cannibalization Guard First:** Before editing any `seo_title` or `<h1>`, verify against `crawl.issues.duplicates` (and `seo_gsc_audit_issues.cannibalization` if available) that the target URL owns the primary keyword and does not duplicate another language or pillar page.
    - **Auto-Fix Immediately (Low-Risk, Scoped):** Resolve `post_id` and `attachment_id` (stripping `-WxH` suffixes), update SEO Title (≤ 580px), Meta Description (~150 chars), Canonical (`seo-fix/update-seo-meta` or `seo_wp_rest`), and Media Library `alt` text (`seo-fix/update-media-alt` or `seo_wp_rest`). Also run `inspect-blocks` to locate Gutenberg/Elementor defects.
    - **Grill Before High-Risk Mutations (Approval Gate):** Present a concise **Before → After Diff Table** for any hardcoded `post_content` HTML, `_elementor_data` widgets, 301 Redirects (`seo-fix/upsert-redirect`), or slug changes, and ask:
      > Duyệt áp dụng các thay đổi rủi ro cao ở bảng trên?

@@ -30,6 +30,7 @@ export interface CrawledPageRecord {
   title: string | null;
   metaDescription: string | null;
   h1: string | null;
+  htmlLang: string | null;
   internalLinks: string[];
   hreflangs: HreflangEntry[];
 }
@@ -52,6 +53,7 @@ function parseHtmlSignals(
     $('meta[name="description" i]').first().attr("content") ?? ""
   );
   const h1 = cleanText($("h1").first().text());
+  const htmlLang = cleanText($("html").first().attr("lang") ?? "");
 
   const metaRobots = (
     $('meta[name="robots" i]').first().attr("content") ?? ""
@@ -103,6 +105,7 @@ function parseHtmlSignals(
     title,
     metaDescription,
     h1,
+    htmlLang,
     canonicalUrl,
     indexable: !hasNoindex && !canonicalPointsElsewhere,
     internalLinks: Array.from(internalLinkSet),
@@ -173,6 +176,7 @@ export async function crawlSiteConcurrent(params: {
         title: null as string | null,
         metaDescription: null as string | null,
         h1: null as string | null,
+        htmlLang: null as string | null,
         canonicalUrl: null as string | null,
         indexable: false,
         internalLinks: [] as string[],
@@ -226,6 +230,7 @@ export async function crawlSiteConcurrent(params: {
         title: parsed.title,
         metaDescription: parsed.metaDescription,
         h1: parsed.h1,
+        htmlLang: parsed.htmlLang,
         internalLinks: parsed.internalLinks,
         hreflangs: parsed.hreflangs,
       });

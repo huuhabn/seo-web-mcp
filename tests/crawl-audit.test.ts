@@ -360,4 +360,62 @@ describe("runSeoCrawlAudit", () => {
     expect(result.meta.partialCrawl).toBe(true);
     expect(result.issues.orphanPages.isPartialWarning).toBe(true);
   });
+
+  it("detects html_lang_mismatch against self-referencing hreflang and counts queryParamUrlsCount", async () => {
+    const origin = "https://lang.test";
+    const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+        <url><loc>${origin}/en</loc></url>
+        <url><loc>${origin}/vi</loc></url>
+        <url><loc>${origin}/vi?sort=asc</loc></url>
+      </urlset>`;
+
+    stubFetchRouter({
+      [`${origin}/robots.txt`]: { status: 404 },
+      [`${origin}/sitemap.xml`]: xmlResponse(sitemapXml),
+      [`${origin}/en`]: htmlResponse(`
+        <html lang="en-US">
+          <head>
+            <title>English Page</title>
+            <link rel="alternate" hreflang="en" href="${origin}/en" />
+            <link rel="alternate" hreflang="vi" href="${origin}/vi" />
+          </head>
+          <body><h1>EN</h1></body>
+        </html>
+      `),
+      [`${origin}/vi`]: htmlResponse(`
+        <html lang="en">
+          <head>
+            <title>Vietnamese Page</title>
+            <link rel="alternate" hreflang="en" href="${origin}/en" />
+            <link rel="alternate" hreflang="vi" href="${origin}/vi" />
+          </head>
+          <body><h1>VI</h1></body>
+        </html>
+      `),
+      [`${origin}/vi?sort=asc`]: htmlResponse(`
+        <html lang="vi">
+          <head><title>Sorted</title></head>
+          <body><h1>Sorted</h1></body>
+        </html>
+      `),
+    });
+
+    const result = await runSeoCrawlAudit({
+      startUrl: `${origin}/en`,
+      maxPages: 10,
+      concurrency: 2,
+      delayMs: 0,
+      followInternalLinks: false,
+      saveReport: false,
+    });
+
+    const mismatches = result.issues.hreflangIssues.filter(
+      (i) => i.kind === "html_lang_mismatch"
+    );
+    expect(mismatches).toHaveLength(1);
+    expect(mismatches[0]?.url).toBe(`${origin}/vi`);
+    expect(mismatches[0]?.detail).toContain('lang="en"');
+    expect(result.summary.queryParamUrlsCount).toBe(1);
+  });
 });

@@ -45,8 +45,9 @@ Accept just a website URL, gather live diagnostic evidence automatically, and ru
    - **AI/GEO & Security Headers:** Add/fix `/public/llms.txt`, 3-tier `robots.txt`, `<main>`/`<article>` landmarks, and security headers (`next.config.ts` / Laravel `SecurityHeadersMiddleware`).
 3. **Optimize Core Web Vitals (`seo_cwv_trace`):**
    - Run `seo_cwv_trace(url, device: "mobile", networkThrottle: "slow-4g", cpuSlowdown: 4, measureInp: true)` and patch `lcpBreakdown`, `inpBreakdown`, `clsCulprits`, and `renderBlockingResources`.
-4. **Fix Cross-Page Crawl Defects (`seo_crawl_audit`):**
-   - Run `seo_crawl_audit(startUrl, maxPages: 50, concurrency: 5)` (add `renderJs: true` if SPA) and fix `brokenPages`, `redirectIssues`, `hreflangIssues`, `duplicates`, and confirmed `orphanPages` (`isPartialWarning === false`).
+4. **Fix Cross-Page Crawl Defects (`seo_crawl_audit`) & Cannibalization Guard:**
+   - Run `seo_crawl_audit(startUrl, maxPages: 50, concurrency: 5)` (add `renderJs: true` if SPA) and fix `brokenPages`, `redirectIssues`, `hreflangIssues` (including `html_lang_mismatch` where `<html lang>` disagrees with `hreflang`), `duplicates`, and confirmed `orphanPages` (`isPartialWarning === false`).
+   - **Cannibalization Guard:** Before changing any `<title>`, `<h1>`, or meta description, check `duplicates` (and `seo_gsc_audit_issues.cannibalization` if GSC is configured) so a satellite page never steals a primary keyword owned by a pillar page.
 5. **Verify Zero Regressions (`seo_compare_audits` / `seo_baseline`):**
    - Re-run `seo_lighthouse_audit(url, noCache: true)` → `targetAuditId` → call `seo_compare_audits(baselineAuditId, targetAuditId)`.
    - Confirm `verdict === "improved"` and `regressedCount === 0` (cap retries at 3 passes). If `.seo-check/baselines/main.json` exists, also run `seo_baseline(action: "diff", auditId: targetAuditId, branch: "main")`.

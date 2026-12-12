@@ -192,6 +192,7 @@ export async function runSeoCrawlAudit(
     const selfUrl = p.finalUrl ?? p.requestedUrl;
 
     let hasSelfRef = false;
+    let selfHreflangCode: string | null = null;
 
     for (const h of p.hreflangs) {
       if (!HREFLANG_REGEX.test(h.hreflang)) {
@@ -206,6 +207,9 @@ export async function runSeoCrawlAudit(
 
       if (h.normalizedHref === selfNorm) {
         hasSelfRef = true;
+        if (h.hreflang && h.hreflang.toLowerCase() !== "x-default") {
+          selfHreflangCode = h.hreflang;
+        }
         continue;
       }
 
@@ -257,6 +261,20 @@ export async function runSeoCrawlAudit(
         detail: "Page declares hreflang tags but is missing a self-referencing entry.",
       });
     }
+
+    if (selfHreflangCode && p.htmlLang) {
+      const expectedPrimary = selfHreflangCode.split(/[-_]/)[0]?.toLowerCase();
+      const actualPrimary = p.htmlLang.split(/[-_]/)[0]?.toLowerCase();
+      if (expectedPrimary && actualPrimary && actualPrimary !== expectedPrimary) {
+        hreflangIssues.push({
+          url: selfUrl,
+          kind: "html_lang_mismatch",
+          hreflang: selfHreflangCode,
+          targetUrl: selfUrl,
+          detail: `<html lang="${p.htmlLang}"> disagrees with self-referencing hreflang="${selfHreflangCode}".`,
+        });
+      }
+    }
   }
 
   let artifactPath: string | undefined;
@@ -273,6 +291,9 @@ export async function runSeoCrawlAudit(
 
   const indexablePages = pages.filter(
     (p) => p.indexable && p.finalStatus === 200
+  ).length;
+  const queryParamUrlsCount = pages.filter((p) =>
+    (p.finalUrl ?? p.requestedUrl).includes("?")
   ).length;
 
   const output: CrawlAuditOutput = {
@@ -295,6 +316,7 @@ export async function runSeoCrawlAudit(
       redirectIssuesCount: redirectIssues.length,
       brokenPagesCount: brokenPages.length,
       hreflangIssuesCount: hreflangIssues.length,
+      queryParamUrlsCount,
     },
     issues: {
       duplicates: {

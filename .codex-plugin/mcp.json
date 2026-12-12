@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "seo-web-mcp@1.6.1",
+        "seo-web-mcp@1.6.2",
         "serve"
       ]
     }
