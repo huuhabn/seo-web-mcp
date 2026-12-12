@@ -1,0 +1,775 @@
+import crypto from "node:crypto";
+import { spawn } from "node:child_process";
+import { Command } from "commander";
+import type { z } from "zod";
+import {
+  diffAgainstSeoBaseline,
+  listSeoBaselines,
+  saveSeoBaseline,
+} from "../baseline/manager.js";
+import { browserPool } from "../browser/browser-pool.js";
+import { runSeoCrawlAudit } from "../crawl/analyzer.js";
+import { runSeoCwvTrace } from "../cwv/trace-runner.js";
+import { exportSeoReport } from "../export/exporter.js";
+import {
+  buildGscOAuthAuthorizeUrl,
+  exchangeGscOAuthCode,
+  isLocalHttpRedirectUri,
+  waitForGscOAuthCallback,
+} from "../gsc/auth.js";
+import {
+  runGscAuditIssues,
+  runGscInspectUrls,
+  runGscSitemaps,
+} from "../gsc/client.js";
+import { runSeoLighthouseAudit } from "../lighthouse/runner.js";
+import { startMcpServer } from "../mcp/server.js";
+import { compareSeoAudits } from "../normalizer/comparator.js";
+import { inspectSeoIssue } from "../normalizer/inspector.js";
+import { CategoryEnum } from "../schemas/audit.schema.js";
+import { runWordPressRestAction } from "../wordpress/client.js";
+import { runSeoDoctor } from "./doctor.js";
+import { loadEnv } from "../utils/env.js";
+import { withCliProgress } from "./progress.js";
+import {
+  runSetupCommand,
+  type PackageManagerChoice,
+  type SetupTarget,
+} from "./setup.js";
+
+function openBrowserBestEffort(url: string): void {
+  try {
+    const cmd =
+      process.platform === "darwin"
+        ? "open"
+        : process.platform === "win32"
+          ? "cmd"
+          : "xdg-open";
+    const args =
+      process.platform === "win32" ? ["/c", "start", "", url] : [url];
+    const child = spawn(cmd, args, {
+      detached: true,
+      stdio: "ignore",
+    });
+    child.on("error", () => {
+      // Ignore if no desktop browser opener is available (e.g. headless/SSH).
+    });
+    child.unref();
+  } catch {
+    // Ignore spawn errors; the user can still open the printed URL manually.
+  }
+}
+
+function printManualGscLoginInstructions(url: string): void {
+  process.stdout.write(
+    `1. Open this URL in your browser and grant Search Console access:\n\n${url}\n\n2. Copy the "code" query parameter and run:\n   seo-web gsc login --code "<CODE>"\n`
+  );
+}
+
+type SeoCategory = z.infer<typeof CategoryEnum>;
+
+export function createCliProgram(): Command {
+  loadEnv();
+  const program = new Command();
+
+  program
+    .name("seo-web")
+    .description(
+      "SEO Check MCP Server & CI/CD CLI powered by Lighthouse 13 + SEO Pro + WordPress + GSC"
+    )
+    .version("1.6.1")
+    .option("--env-file <path>", "Load environment variables from a specific .env file")
+    .option("-q, --quiet", "Suppress CLI progress indicators on stderr", false);
+
+  const isQuiet = () => Boolean(program.opts<{ quiet?: boolean }>().quiet);
+
+  program.hook("preAction", () => {
+    const { envFile } = program.opts<{ envFile?: string }>();
+    if (envFile) {
+      loadEnv({ envFile, override: true });
+    }
+  });
+
+  program
+    .command("serve", { isDefault: true })
+    .description("Start MCP server over stdio")
+    .option("--slim", "Only expose core audit and inspect tools", false)
+    .action(async (opts: { slim: boolean }) => {
+      await startMcpServer({ slim: opts.slim });
+    });
+
+  program
+    .command("audit <url>")
+    .description("Run SEO Lighthouse + SEO Pro audit (SSR parity, Rich Results, Media, AI/GEO)")
+    .option("-d, --device <device>", "mobile | desktop", "mobile")
+    .option("-m, --mode <mode>", "navigation | snapshot", "navigation")
+    .option(
+      "-c, --categories <list>",
+      "Comma-separated categories: seo,ssr-parity,onpage-rich,ai-geo,a11y,best-practices",
+      "seo,ssr-parity,onpage-rich,ai-geo"
+    )
+    .option("--min-score <score>", "Fail if SEO score is below threshold", "0")
+    .option("--no-cache", "Bypass in-memory HTTP cache for robots.txt/llms.txt/og:image")
+    .option(
+      "--fail-on-critical",
+      "Exit with code 1 if critical issues exist",
+      false
+    )
+    .action(
+      async (
+        url: string,
+        opts: {
+          device: "mobile" | "desktop";
+          mode: "navigation" | "snapshot";
+          categories: string;
+          minScore: string;
+          failOnCritical: boolean;
+          cache: boolean;
+        }
+      ) => {
+        try {
+          const parsedCategories = opts.categories
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((c) => CategoryEnum.parse(c)) as SeoCategory[];
+
+          const result = await withCliProgress(
+            `Auditing ${url} (${opts.device}, ${opts.mode})`,
+            (progress) =>
+              runSeoLighthouseAudit(
+                {
+                  url,
+                  device: opts.device,
+                  mode: opts.mode,
+                  categories: parsedCategories,
+                  minSeverity: "warning",
+                  maxIssues: 25,
+                  saveReport: true,
+                  noCache: opts.cache === false,
+                },
+                { onProgress: (msg) => progress.update(msg) }
+              ),
+            { quiet: isQuiet() }
+          );
+
+          process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+
+          const minScore = Number(opts.minScore);
+          const seoScore = result.scores.seo ?? 0;
+          const failedCritical =
+            opts.failOnCritical && result.stats.critical > 0;
+
+          if (seoScore < minScore || failedCritical) {
+            process.exitCode = 1;
+          }
+        } finally {
+          await browserPool.close();
+        }
+      }
+    );
+
+  program
+    .command("inspect <auditId> <issueId>")
+    .description("Inspect grouped DOM, SSR-diff, or Schema evidence from a cached auditId")
+    .option("-p, --page <page>", "Page number", "1")
+    .action(
+      async (auditId: string, issueId: string, opts: { page: string }) => {
+        const result = await withCliProgress(
+          `Inspecting ${issueId} in ${auditId}`,
+          () =>
+            inspectSeoIssue({
+              auditId,
+              issueId,
+              groupByPattern: true,
+              page: Number(opts.page),
+              pageSize: 5,
+              includeSnippet: true,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      }
+    );
+
+  program
+    .command("compare <baselineAuditId> <targetAuditId>")
+    .description(
+      "Compare score deltas and issue regressions between two cached audits"
+    )
+    .option(
+      "--fail-on-regression",
+      "Exit with code 1 if any regression is detected",
+      false
+    )
+    .action(
+      async (
+        baselineAuditId: string,
+        targetAuditId: string,
+        opts: { failOnRegression: boolean }
+      ) => {
+        const result = await withCliProgress(
+          `Comparing ${baselineAuditId} vs ${targetAuditId}`,
+          () =>
+            compareSeoAudits({
+              baselineAuditId,
+              targetAuditId,
+              maxItemsPerBucket: 15,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+        if (opts.failOnRegression && result.summary.regressedCount > 0) {
+          process.exitCode = 1;
+        }
+      }
+    );
+
+  program
+    .command("cwv <url>")
+    .description(
+      "Measure LCP 4-phase breakdown, CLS culprits, optional Lab INP, and optional CrUX field data"
+    )
+    .option("-d, --device <device>", "mobile | desktop", "mobile")
+    .option("-n, --network <preset>", "none | fast-4g | slow-4g", "slow-4g")
+    .option("--cpu <rate>", "CPU slowdown multiplier (1-6)", "4")
+    .option("--inp", "Run safe synthetic interactions to measure Lab INP", false)
+    .option(
+      "--crux",
+      "Include Google CrUX p75 field data (requires CRUX_API_KEY)",
+      false
+    )
+    .option(
+      "--save-trace",
+      "Save raw CDP trace JSON for Chrome DevTools",
+      false
+    )
+    .option(
+      "--max-lcp <ms>",
+      "Exit with code 1 if lab LCP exceeds threshold",
+      "0"
+    )
+    .action(
+      async (
+        url: string,
+        opts: {
+          device: "mobile" | "desktop";
+          network: "none" | "fast-4g" | "slow-4g";
+          cpu: string;
+          inp: boolean;
+          crux: boolean;
+          saveTrace: boolean;
+          maxLcp: string;
+        }
+      ) => {
+        try {
+          const result = await withCliProgress(
+            `Tracing Core Web Vitals for ${url} (${opts.device}, ${opts.network})`,
+            () =>
+              runSeoCwvTrace({
+                url,
+                device: opts.device,
+                networkThrottle: opts.network,
+                cpuSlowdown: Number(opts.cpu),
+                measureInp: opts.inp,
+                includeCrux: opts.crux,
+                saveTrace: opts.saveTrace,
+              }),
+            { quiet: isQuiet() }
+          );
+          process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+
+          const maxLcp = Number(opts.maxLcp);
+          if (maxLcp > 0 && (result.labMetrics.lcpMs ?? 0) > maxLcp) {
+            process.exitCode = 1;
+          }
+        } finally {
+          await browserPool.close();
+        }
+      }
+    );
+
+  program
+    .command("crawl <startUrl>")
+    .description(
+      "Crawl sitemap.xml with concurrency limit to detect site-wide SEO issues"
+    )
+    .option("-s, --sitemap <url>", "Explicit sitemap.xml URL")
+    .option("-m, --max-pages <n>", "Maximum pages to crawl", "50")
+    .option("-c, --concurrency <n>", "Concurrent requests limit", "5")
+    .option("--delay <ms>", "Delay per worker in ms", "100")
+    .option(
+      "--render-js",
+      "Render each page via headless Chromium for CSR/SPA sites",
+      false
+    )
+    .option(
+      "--fail-on-issues",
+      "Exit with code 1 on broken pages, redirect chains, or hreflang errors",
+      false
+    )
+    .action(
+      async (
+        startUrl: string,
+        opts: {
+          sitemap?: string;
+          maxPages: string;
+          concurrency: string;
+          delay: string;
+          renderJs: boolean;
+          failOnIssues: boolean;
+        }
+      ) => {
+        try {
+          const result = await withCliProgress(
+            `Crawling ${startUrl}`,
+            (progress) =>
+              runSeoCrawlAudit(
+                {
+                  startUrl,
+                  sitemapUrl: opts.sitemap,
+                  maxPages: Number(opts.maxPages),
+                  concurrency: Number(opts.concurrency),
+                  delayMs: Number(opts.delay),
+                  followInternalLinks: true,
+                  renderJs: opts.renderJs,
+                  maxGroupsPerIssue: 15,
+                  maxUrlsPerGroup: 5,
+                  saveReport: true,
+                },
+                { onProgress: (msg) => progress.update(msg) }
+              ),
+            { quiet: isQuiet() }
+          );
+
+          process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+
+          const hasCriticalCrossPageError =
+            result.summary.brokenPagesCount > 0 ||
+            result.summary.redirectIssuesCount > 0 ||
+            result.summary.hreflangIssuesCount > 0;
+
+          if (opts.failOnIssues && hasCriticalCrossPageError) {
+            process.exitCode = 1;
+          }
+        } finally {
+          if (opts.renderJs) {
+            await browserPool.close();
+          }
+        }
+      }
+    );
+
+  program
+    .command("export <auditId>")
+    .description("Export a cached auditId to sarif, markdown, action-plan, or html")
+    .requiredOption("-f, --format <format>", "sarif | markdown | action-plan | html")
+    .option("--min-severity <level>", "critical | warning | info", "warning")
+    .option(
+      "--source-file <path>",
+      "Repo-relative file path for SARIF annotations"
+    )
+    .option(
+      "--gsc-report <path>",
+      "Path to saved GSC audit JSON to embed in action-plan"
+    )
+    .option("-o, --output <path>", "Output file path")
+    .option("--stdout", "Print exported content directly to stdout", false)
+    .action(
+      async (
+        auditId: string,
+        opts: {
+          format: "sarif" | "markdown" | "action-plan" | "html";
+          minSeverity: "critical" | "warning" | "info";
+          sourceFile?: string;
+          gscReport?: string;
+          output?: string;
+          stdout: boolean;
+        }
+      ) => {
+        const result = await withCliProgress(
+          `Exporting ${auditId} as ${opts.format}`,
+          () =>
+            exportSeoReport({
+              auditId,
+              format: opts.format,
+              minSeverity: opts.minSeverity,
+              sourceFile: opts.sourceFile,
+              gscReportPath: opts.gscReport,
+              outputPath: opts.output,
+              includeContent: Boolean(opts.stdout),
+            }),
+          { quiet: isQuiet() }
+        );
+
+        if (opts.stdout && result.content) {
+          process.stdout.write(`${result.content}\n`);
+        } else {
+          process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+        }
+      }
+    );
+
+  // P1: Git Branch Baseline subcommands
+  const baselineCmd = program
+    .command("baseline")
+    .description("Manage compact Git branch SEO baselines (.seo-check/baselines/)");
+
+  baselineCmd
+    .command("save <auditId>")
+    .description("Save an audit snapshot as a Git branch baseline")
+    .option("-b, --branch <name>", "Branch name (auto-detected if omitted)")
+    .option("--dir <path>", "Custom baseline directory")
+    .action(async (auditId: string, opts: { branch?: string; dir?: string }) => {
+      const res = await withCliProgress(
+        `Saving baseline for ${auditId}`,
+        () =>
+          saveSeoBaseline({
+            auditId,
+            branch: opts.branch,
+            baselineDir: opts.dir,
+          }),
+        { quiet: isQuiet() }
+      );
+      process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+    });
+
+  baselineCmd
+    .command("diff <targetAuditId>")
+    .description("Diff a target auditId against a saved branch baseline")
+    .option("-b, --branch <name>", "Baseline branch name", "main")
+    .option("--dir <path>", "Custom baseline directory")
+    .option("--fail-on-regression", "Exit with code 1 on regression", false)
+    .action(
+      async (
+        targetAuditId: string,
+        opts: { branch: string; dir?: string; failOnRegression: boolean }
+      ) => {
+        const res = await withCliProgress(
+          `Diffing ${targetAuditId} against baseline (${opts.branch})`,
+          () =>
+            diffAgainstSeoBaseline({
+              targetAuditId,
+              branch: opts.branch,
+              baselineDir: opts.dir,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+        if (opts.failOnRegression && res.summary.regressedCount > 0) {
+          process.exitCode = 1;
+        }
+      }
+    );
+
+  baselineCmd
+    .command("list")
+    .description("List saved Git branch baselines")
+    .option("--dir <path>", "Custom baseline directory")
+    .action(async (opts: { dir?: string }) => {
+      const list = await withCliProgress(
+        "Listing saved baselines",
+        () => listSeoBaselines(opts.dir),
+        { quiet: isQuiet() }
+      );
+      process.stdout.write(`${JSON.stringify(list, null, 2)}\n`);
+    });
+
+  // P2: WordPress REST API fallback subcommands
+  const wpCmd = program
+    .command("wp")
+    .description("WordPress REST API SEO fallback (for WP < 6.9 or sites without mcp-adapter)");
+
+  wpCmd
+    .command("resolve <url>")
+    .description("Resolve a live WordPress page or media URL to its post/attachment ID")
+    .option("--site <url>", "WordPress site URL (defaults to WP_SITE_URL)")
+    .action(async (url: string, opts: { site?: string }) => {
+      const res = await withCliProgress(
+        `Resolving WordPress URL ${url}`,
+        () =>
+          runWordPressRestAction({
+            action: "resolve-url",
+            siteUrl: opts.site,
+            url,
+          }),
+        { quiet: isQuiet() }
+      );
+      process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+    });
+
+  wpCmd
+    .command("inspect-blocks <postId>")
+    .description("Inspect Gutenberg blocks & Elementor JSON for missing alt / heading issues")
+    .option("--site <url>", "WordPress site URL (defaults to WP_SITE_URL)")
+    .option("--type <type>", "posts | pages", "posts")
+    .action(async (postId: string, opts: { site?: string; type: "posts" | "pages" }) => {
+      const res = await withCliProgress(
+        `Inspecting WordPress blocks for #${postId}`,
+        () =>
+          runWordPressRestAction({
+            action: "inspect-blocks",
+            siteUrl: opts.site,
+            postId: Number(postId),
+            postType: opts.type,
+          }),
+        { quiet: isQuiet() }
+      );
+      process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+    });
+
+  // P2.5: Google Search Console (GSC) API subcommands
+  const gscCmd = program
+    .command("gsc")
+    .description("Google Search Console API audit & remediation commands");
+
+  gscCmd
+    .command("login")
+    .description("Authenticate with Google Search Console OAuth 2.0 (starts a local callback server or exchanges --code)")
+    .option("--client-id <id>", "Google OAuth Client ID (defaults to GSC_CLIENT_ID)")
+    .option("--client-secret <secret>", "Google OAuth Client Secret (defaults to GSC_CLIENT_SECRET)")
+    .option("--code <code>", "Authorization code to exchange for refresh token")
+    .option("--redirect-uri <uri>", "OAuth redirect URI", "http://localhost:8787/oauth/google/callback")
+    .option("--no-open", "Do not automatically open the consent URL in a browser")
+    .option("--manual", "Print the consent URL and exit without starting a local callback server")
+    .action(
+      async (opts: {
+        clientId?: string;
+        clientSecret?: string;
+        code?: string;
+        redirectUri: string;
+        open?: boolean;
+        manual?: boolean;
+      }) => {
+        const clientId = opts.clientId || process.env.GSC_CLIENT_ID?.trim();
+        if (!clientId) {
+          throw new Error("Provide --client-id or set GSC_CLIENT_ID.");
+        }
+        const clientSecret =
+          opts.clientSecret || process.env.GSC_CLIENT_SECRET?.trim();
+
+        let code = opts.code?.trim();
+        if (!code) {
+          if (opts.manual || !isLocalHttpRedirectUri(opts.redirectUri)) {
+            const url = buildGscOAuthAuthorizeUrl(clientId, opts.redirectUri);
+            printManualGscLoginInstructions(url);
+            return;
+          }
+
+          const state = crypto.randomBytes(16).toString("hex");
+          const url = buildGscOAuthAuthorizeUrl(clientId, opts.redirectUri, state);
+
+          try {
+            const result = await waitForGscOAuthCallback({
+              redirectUri: opts.redirectUri,
+              expectedState: state,
+              onListening: (listeningUri) => {
+                process.stderr.write(
+                  `Waiting for Google OAuth callback on ${listeningUri}...\nOpen this URL in your browser if it does not open automatically:\n\n${url}\n\n`
+                );
+                if (opts.open !== false) {
+                  openBrowserBestEffort(url);
+                }
+              },
+            });
+            code = result.code;
+          } catch (err) {
+            const errCode = (err as NodeJS.ErrnoException)?.code;
+            if (errCode === "EADDRINUSE" || errCode === "EACCES") {
+              process.stderr.write(
+                `Could not bind local callback server (${errCode}). Falling back to manual mode:\n\n`
+              );
+              printManualGscLoginInstructions(
+                buildGscOAuthAuthorizeUrl(clientId, opts.redirectUri)
+              );
+              return;
+            }
+            throw err;
+          }
+        }
+
+        if (!clientSecret) {
+          process.stdout.write(
+            `Authorization code received: ${code}\n\nSet GSC_CLIENT_SECRET or re-run with --client-secret to exchange for a refresh token:\n  seo-web gsc login --code "${code}" --client-secret "<SECRET>"\n`
+          );
+          return;
+        }
+        const tokens = await withCliProgress(
+          "Exchanging Google OAuth authorization code",
+          () =>
+            exchangeGscOAuthCode({
+              clientId,
+              clientSecret,
+              code,
+              redirectUri: opts.redirectUri,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(tokens, null, 2)}\n`);
+      }
+    );
+
+  gscCmd
+    .command("inspect <urls...>")
+    .description("Batch inspect URLs via GSC URL Inspection API (quota-guarded + cached)")
+    .option("--site <siteUrl>", "GSC property URL (defaults to GSC_SITE_URL)")
+    .option("-c, --concurrency <n>", "Concurrent API requests", "4")
+    .option("--no-cache", "Bypass daily GSC disk cache")
+    .action(
+      async (
+        urls: string[],
+        opts: { site?: string; concurrency: string; cache: boolean }
+      ) => {
+        const res = await withCliProgress(
+          `Inspecting ${urls.length} URL(s) via GSC API`,
+          () =>
+            runGscInspectUrls({
+              siteUrl: opts.site,
+              urls,
+              concurrency: Number(opts.concurrency),
+              bypassCache: opts.cache === false,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+      }
+    );
+
+  gscCmd
+    .command("audit")
+    .description("Audit GSC 'Pages aren't indexed', 'Items are invalid', traffic drops & cannibalization")
+    .option("--site <siteUrl>", "GSC property URL (defaults to GSC_SITE_URL)")
+    .option("--source <mode>", "auto | csv | analytics | sitemap", "auto")
+    .option("--gsc-csv <path>", "Path to Table.csv exported from GSC Web UI")
+    .option("--max-urls <n>", "Max URLs to inspect", "30")
+    .option("-c, --concurrency <n>", "Concurrent API requests", "4")
+    .option("--no-cache", "Bypass daily GSC disk cache")
+    .action(
+      async (opts: {
+        site?: string;
+        source: "auto" | "csv" | "analytics" | "sitemap";
+        gscCsv?: string;
+        maxUrls: string;
+        concurrency: string;
+        cache: boolean;
+      }) => {
+        const res = await withCliProgress(
+          `Auditing Google Search Console (${opts.source})`,
+          () =>
+            runGscAuditIssues({
+              siteUrl: opts.site,
+              source: opts.source,
+              gscCsvPath: opts.gscCsv,
+              maxInspectUrls: Number(opts.maxUrls),
+              concurrency: Number(opts.concurrency),
+              bypassCache: opts.cache === false,
+              saveReport: true,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+      }
+    );
+
+  gscCmd
+    .command("sitemaps")
+    .description("List, inspect, or submit sitemaps via GSC Sitemaps API")
+    .option("--site <siteUrl>", "GSC property URL (defaults to GSC_SITE_URL)")
+    .option("--action <action>", "list | get | submit", "list")
+    .option("--feedpath <url>", "Sitemap URL (for get or submit)")
+    .action(
+      async (opts: {
+        site?: string;
+        action: "list" | "get" | "submit";
+        feedpath?: string;
+      }) => {
+        const res = await withCliProgress(
+          `Running GSC sitemaps (${opts.action})`,
+          () =>
+            runGscSitemaps({
+              siteUrl: opts.site,
+              action: opts.action,
+              feedpath: opts.feedpath,
+            }),
+          { quiet: isQuiet() }
+        );
+        process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+      }
+    );
+
+  program
+    .command("setup <target>")
+    .description(
+      "Configure seo-web-mcp plugin and skills (seo-audit, seo-optimize, seo-wp-optimize, seo-gsc-fix) for codex or antigravity"
+    )
+    .option("-s, --scope <scope>", "user | project", "user")
+    .option(
+      "--pm <manager>",
+      "Package manager runner for codex MCP config: npm | pnpm (auto-detected if omitted)"
+    )
+    .option("--slim", "Register MCP server in --slim mode (codex)", false)
+    .option(
+      "--clean",
+      "Remove duplicate SEO skills in .agents/skills when installing Antigravity plugin",
+      false
+    )
+    .option("--dry-run", "Preview changes without writing files", false)
+    .action(
+      async (
+        target: string,
+        opts: {
+          scope: string;
+          pm?: string;
+          slim: boolean;
+          clean: boolean;
+          dryRun: boolean;
+        }
+      ) => {
+        if (target !== "codex" && target !== "antigravity") {
+          throw new Error(
+            `Unsupported target "${target}". Use "codex" or "antigravity".`
+          );
+        }
+        if (opts.pm && opts.pm !== "npm" && opts.pm !== "pnpm") {
+          throw new Error(
+            `Unsupported package manager "${opts.pm}". Use "npm" or "pnpm".`
+          );
+        }
+        const actions = await withCliProgress(
+          `Configuring ${target} (${opts.scope === "project" ? "project" : "user"})`,
+          () =>
+            runSetupCommand({
+              target: target as SetupTarget,
+              scope: opts.scope === "project" ? "project" : "user",
+              packageManager: opts.pm as PackageManagerChoice | undefined,
+              slim: Boolean(opts.slim),
+              clean: Boolean(opts.clean),
+              dryRun: Boolean(opts.dryRun),
+            }),
+          { quiet: isQuiet() }
+        );
+        for (const line of actions) {
+          process.stdout.write(`- ${line}\n`);
+        }
+      }
+    );
+
+  program
+    .command("doctor")
+    .description(
+      "Check runtime readiness (Node.js, Chromium, cache dir, optional CrUX & GSC API credentials)"
+    )
+    .action(async () => {
+      const result = await withCliProgress(
+        "Checking seo-web runtime readiness",
+        () => runSeoDoctor(),
+        { quiet: isQuiet() }
+      );
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (!result.ready) {
+        process.exitCode = 1;
+      }
+    });
+
+  return program;
+}

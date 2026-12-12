@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+seo-audit.json
+seo-cwv.json
+seo-crawl.json
+seo-results.sarif
+seo-checklist.md
+ACTION-PLAN.md
+.DS_Store
+.env

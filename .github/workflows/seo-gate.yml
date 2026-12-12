@@ -1,0 +1,210 @@
+name: SEO Quality Gate
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Preview or staging URL to audit (overrides vars.SEO_PREVIEW_URL)"
+        required: false
+        type: string
+      min_seo_score:
+        description: "Minimum Lighthouse SEO score (0-100)"
+        required: false
+        default: "85"
+        type: string
+      max_lcp_ms:
+        description: "Maximum lab LCP threshold in ms (0 to disable)"
+        required: false
+        default: "2500"
+        type: string
+
+concurrency:
+  group: seo-gate-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+
+env:
+  NODE_VERSION: "22"
+  MIN_SEO_SCORE: ${{ inputs.min_seo_score || vars.SEO_MIN_SCORE || '85' }}
+  MAX_LCP_MS: ${{ inputs.max_lcp_ms || vars.SEO_MAX_LCP_MS || '2500' }}
+  CRAWL_MAX_PAGES: ${{ vars.SEO_CRAWL_MAX_PAGES || '50' }}
+  SARIF_SOURCE_FILE: ${{ vars.SEO_SARIF_SOURCE_FILE || 'src/app/layout.tsx' }}
+  SEO_CLI: ${{ vars.SEO_CLI_CMD || 'seo-web' }}
+
+jobs:
+  seo-gate:
+    name: Doctor, Audit, CWV, Crawl & SARIF Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm (if pnpm-lock.yaml exists)
+        if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+
+      - name: Install dependencies, build & register seo-web CLI
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+            pnpm build
+          elif [ -f package-lock.json ]; then
+            npm ci
+            npm run build
+          else
+            npm install
+            npm run build
+          fi
+          mkdir -p "$HOME/.local/bin"
+          ln -sf "$PWD/bin/seo-web.mjs" "$HOME/.local/bin/seo-web"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: 0. Preflight Runtime Doctor
+        run: $SEO_CLI doctor
+
+      - name: Resolve target URL (Preview URL or Local Server)
+        id: target
+        shell: bash
+        run: |
+          URL="${{ inputs.target_url || vars.SEO_PREVIEW_URL }}"
+          if [ -n "$URL" ]; then
+            echo "url=$URL" >> "$GITHUB_OUTPUT"
+            echo "started_local=false" >> "$GITHUB_OUTPUT"
+          else
+            if [ -f pnpm-lock.yaml ]; then
+              PORT=3000 pnpm start > /tmp/app-server.log 2>&1 &
+            else
+              PORT=3000 npm run start > /tmp/app-server.log 2>&1 &
+            fi
+            echo "server_pid=$!" >> "$GITHUB_OUTPUT"
+            echo "started_local=true" >> "$GITHUB_OUTPUT"
+            echo "url=http://127.0.0.1:3000" >> "$GITHUB_OUTPUT"
+
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:3000 >/dev/null 2>&1; then
+                exit 0
+              fi
+              sleep 2
+            done
+            cat /tmp/app-server.log
+            exit 1
+          fi
+
+      - name: 1. Run SEO Lighthouse + SEO Pro Audit
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          $SEO_CLI audit "${{ steps.target.outputs.url }}" \
+            --device mobile \
+            --mode navigation \
+            --categories "seo,ssr-parity,onpage-rich,ai-geo" \
+            --min-score "$MIN_SEO_SCORE" \
+            --fail-on-critical \
+            > seo-audit.json
+          EXIT_CODE=$?
+          set -e
+
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          AUDIT_ID=$(jq -r '.auditId // empty' seo-audit.json)
+          HTML_REPORT=$(jq -r '.artifacts.htmlReport // empty' seo-audit.json)
+          echo "audit_id=$AUDIT_ID" >> "$GITHUB_OUTPUT"
+          echo "html_report=$HTML_REPORT" >> "$GITHUB_OUTPUT"
+
+      - name: 2. Run Core Web Vitals CDP Trace
+        id: cwv
+        shell: bash
+        env:
+          CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
+        run: |
+          CRUX_FLAG=""
+          if [ -n "$CRUX_API_KEY" ] && [[ "${{ steps.target.outputs.url }}" == https://* ]]; then
+            CRUX_FLAG="--crux"
+          fi
+          set +e
+          $SEO_CLI cwv "${{ steps.target.outputs.url }}" \
+            --device mobile \
+            --network slow-4g \
+            --cpu 4 \
+            --max-lcp "$MAX_LCP_MS" \
+            $CRUX_FLAG \
+            > seo-cwv.json
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          set -e
+
+      - name: 3. Run Site-Wide Sitemap Crawl
+        id: crawl
+        shell: bash
+        run: |
+          set +e
+          $SEO_CLI crawl "${{ steps.target.outputs.url }}" \
+            --max-pages "$CRAWL_MAX_PAGES" \
+            --concurrency 5 \
+            --delay 50 \
+            --fail-on-issues \
+            > seo-crawl.json
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          set -e
+
+      - name: 4. Export SARIF 2.1.0, Markdown Checklist & P0-P3 Action Plan
+        if: steps.audit.outputs.audit_id != ''
+        shell: bash
+        run: |
+          $SEO_CLI export "${{ steps.audit.outputs.audit_id }}" --format sarif --min-severity warning --source-file "$SARIF_SOURCE_FILE" --output seo-results.sarif
+          $SEO_CLI export "${{ steps.audit.outputs.audit_id }}" --format markdown --min-severity warning --output seo-checklist.md
+          $SEO_CLI export "${{ steps.audit.outputs.audit_id }}" --format action-plan --min-severity warning --output ACTION-PLAN.md
+
+      - name: Stop local server (if started)
+        if: always() && steps.target.outputs.started_local == 'true'
+        shell: bash
+        run: |
+          if [ -n "${{ steps.target.outputs.server_pid }}" ]; then
+            kill "${{ steps.target.outputs.server_pid }}" 2>/dev/null || true
+          fi
+
+      - name: 5. Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('seo-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: seo-results.sarif
+          category: seo-web-mcp
+
+      - name: 6. Upload SEO Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-gate-reports-${{ github.run_number }}
+          retention-days: 14
+          path: |
+            seo-audit.json
+            seo-cwv.json
+            seo-crawl.json
+            seo-results.sarif
+            seo-checklist.md
+            ACTION-PLAN.md
+            ${{ steps.audit.outputs.html_report }}
+
+      - name: 7. Enforce Quality Gate Exit Status
+        shell: bash
+        run: |
+          FAILED=0
+          [ "${{ steps.audit.outputs.exit_code }}" != "0" ] && FAILED=1
+          [ "${{ steps.cwv.outputs.exit_code }}" != "0" ] && FAILED=1
+          [ "${{ steps.crawl.outputs.exit_code }}" != "0" ] && FAILED=1
+          exit $FAILED

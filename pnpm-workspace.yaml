@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  puppeteer: true
+
+overrides:
+  encoding-sniffer: ^1.0.2

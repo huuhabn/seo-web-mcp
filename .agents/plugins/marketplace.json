@@ -1,0 +1,11 @@
+{
+  "name": "seo-check-marketplace",
+  "plugins": [
+    {
+      "name": "seo-check",
+      "version": "1.6.1",
+      "description": "High-performance Technical SEO, E-E-A-T, 2026 Schema, AI/Agentic Readiness, CWV CDP Trace, and Sitemap Crawl MCP plugin",
+      "source": "./"
+    }
+  ]
+}

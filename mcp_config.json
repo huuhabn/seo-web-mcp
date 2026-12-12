@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "seo-check": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/bin/seo-web.mjs",
+        "serve"
+      ],
+      "env": {
+        "SEO_CHECK_DATA_DIR": "${PLUGIN_DATA}"
+      },
+      "timeoutSeconds": 120
+    }
+  }
+}

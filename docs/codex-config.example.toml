@@ -1,0 +1,28 @@
+# Option 1: Using globally linked `seo-web` executable CLI (fastest startup; run `pnpm link --global` or `npm i -g seo-web-mcp`)
+[mcp_servers.seo-check]
+command = "seo-web"
+args = ["serve"]
+startup_timeout_sec = 30
+tool_timeout_sec = 120
+# Optional environment variables forwarded to seo-web (no hardcoded secrets):
+# env_vars = ["CRUX_API_KEY", "GSC_SITE_URL", "GOOGLE_APPLICATION_CREDENTIALS", "WP_SITE_URL", "WP_MCP_AUTH_TOKEN"]
+
+# Option 2: Zero-install via npm / npx
+# [mcp_servers.seo-check]
+# command = "npx"
+# args = ["-y", "seo-web-mcp@1.6.0", "serve"]
+# startup_timeout_sec = 30
+# tool_timeout_sec = 120
+
+# Option 3: Zero-install via pnpm dlx
+# [mcp_servers.seo-check]
+# command = "pnpm"
+# args = ["dlx", "seo-web-mcp@latest", "serve"]
+# startup_timeout_sec = 30
+# tool_timeout_sec = 120
+
+# Optional: pair with official WordPress MCP Adapter (WP 6.9+) for $seo-wp-optimize
+# Set: export WP_MCP_AUTH_TOKEN="Basic $(printf '%s' 'seo_agent:xxxx xxxx' | base64)"
+# [mcp_servers.wordpress]
+# url = "https://your-wp-site.com/wp-json/mcp/mcp-adapter-default-server"
+# env_http_headers = { Authorization = "WP_MCP_AUTH_TOKEN" }

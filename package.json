@@ -1,0 +1,90 @@
+{
+  "name": "seo-web-mcp",
+  "version": "1.6.1",
+  "description": "Lighthouse 13 + SEO Pro (SSR parity, 2026 Schema, Media, E-E-A-T, Security Headers, 3-tier AI/GEO), Lab INP CWV trace, JS-rendered crawler, Git baselines, WordPress REST/MCP & Google Search Console API.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "bin": {
+    "seo-web": "./bin/seo-web.mjs",
+    "seo-web-mcp": "./bin/seo-web.mjs",
+    "seo-check": "./bin/seo-web.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "assets",
+    "skills",
+    "rules",
+    "agents",
+    "wordpress-plugin",
+    "docs",
+    ".antigravity-plugin",
+    ".codex-plugin",
+    ".claude-plugin",
+    ".agents",
+    "mcp_config.json",
+    "gemini-extension.json",
+    ".env.example",
+    "README.md",
+    "README.vi.md"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/postbuild.mjs",
+    "dev:mcp": "tsx src/index.ts serve",
+    "dev:cli": "tsx src/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "sync:version": "node scripts/sync-version.mjs",
+    "version": "node scripts/sync-version.mjs && git add -A",
+    "prepublishOnly": "tsc --noEmit && vitest run && tsc && node scripts/postbuild.mjs",
+    "publish:check": "node scripts/publish-npm.mjs --dry-run",
+    "publish:npm": "node scripts/publish-npm.mjs",
+    "release:patch": "node scripts/publish-npm.mjs --bump patch",
+    "release:minor": "node scripts/publish-npm.mjs --bump minor",
+    "release:major": "node scripts/publish-npm.mjs --bump major",
+    "cli:link": "npm link",
+    "cli:unlink": "npm unlink -g seo-web-mcp"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "cheerio": "^1.2.0",
+    "commander": "^14.0.3",
+    "lighthouse": "^13.8.0",
+    "puppeteer": "^24.43.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "puppeteer"
+    ]
+  },
+  "keywords": [
+    "seo",
+    "mcp",
+    "model-context-protocol",
+    "lighthouse",
+    "core-web-vitals",
+    "puppeteer",
+    "sarif",
+    "wordpress",
+    "codex",
+    "antigravity",
+    "google-search-console",
+    "gsc",
+    "inp",
+    "elementor"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
