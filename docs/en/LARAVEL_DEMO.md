@@ -1,42 +1,40 @@
-# Hands-On Demo Guide: Optimizing Laravel 11+ SEO with `seo-web` 
+# Optimizing Laravel 11+ SEO with `seo-web`
 
 **English** | [Tiếng Việt](../vi/LARAVEL_DEMO.md) | [Docs Index](./README.md)
 
-End-to-end **Audit → Inspect → Fix Blade/Controller/Middleware → Verify Regression → Export CI/CD** playbook for **Laravel 11+ (Blade SSR, Livewire/Filament, Inertia.js, and Multi-Tenant SaaS)** using `seo-web` (`seo-web-mcp` v1.6.1).
+Audit, inspect, patch Blade/Controller/Middleware, verify regressions, and export CI/CD reports for Laravel 11+ (Blade SSR, Livewire, Inertia.js, and Multi-Tenant SaaS).
 
 ---
 
-## 1. Laravel Workflow Architecture
+## 1. Workflow
 
 ```text
 [Laravel App (Blade / Livewire / Inertia / Multi-Tenant)]
         │
         ▼
-[seo-web v1.6.1 — Isolated Chromium + Parallel Prefetch]
-   ├── 1. seo_lighthouse_audit ──> Scores seo, ssr-parity, onpage-rich, ai-geo + full 6-category report.html
-   ├── 2. seo_inspect_issue    ──> Groups repeated Blade component DOM issues, Inertia SSR diffs & Schema jsonPath
-   ├── 3. seo_cwv_trace        ──> Pinpoints slow TTFB (N+1 queries), Vite LCP assets, CLS & Lab INP (--inp)
-   ├── 4. seo_crawl_audit      ──> Crawls spatie/laravel-sitemap (static or --render-js for Inertia CSR)
-   ├── 5. seo_compare_audits   ──> Verifies verdict === "improved" & regressedCount === 0 (or seo_baseline diff)
+[seo-web — Isolated Chromium + Parallel Prefetch]
+   ├── 1. seo_lighthouse_audit ──> seo, ssr-parity, onpage-rich, ai-geo + report.html
+   ├── 2. seo_inspect_issue    ──> Blade component DOM groups, Inertia SSR diffs & Schema jsonPath
+   ├── 3. seo_cwv_trace        ──> TTFB (N+1 queries), Vite LCP assets, CLS & Lab INP (--inp)
+   ├── 4. seo_crawl_audit      ──> spatie/laravel-sitemap (static or --render-js for Inertia CSR)
+   ├── 5. seo_compare_audits   ──> Confirm regressedCount === 0 (or seo_baseline diff)
    └── 6. seo_export_report    ──> SARIF 2.1.0 (resources/views/layouts/app.blade.php) & ACTION-PLAN.md
 ```
 
 ---
 
-## 2. 3-Minute Laravel Demo Setup
+## 2. Setup
 
-### Step 1: Build & Link `seo-web`
+### Build & Link `seo-web`
 
 ```bash
 pnpm install && pnpm build && pnpm cli:link
-# (or with pnpm v10+: pnpm add -g link:.)
-
 seo-web --version && seo-web doctor
 ```
 
-### Step 2: Prepare a Clean Laravel Environment
+### Prepare a Clean Laravel Environment
 
-> **Important:** Disable **Laravel Debugbar / Clockwork** (`DEBUGBAR_ENABLED=false`) and build production Vite assets (`pnpm build`) before running audits or CWV traces. Debugbar injects hundreds of KB of markup/JS that distort `semantic-markdown-readiness`, CLS, and LCP.
+Disable Laravel Debugbar / Clockwork (`DEBUGBAR_ENABLED=false`) and build production Vite assets (`pnpm build`) before running audits or CWV traces. Debugbar injects extra markup/JS that distorts `semantic-markdown-readiness`, CLS, and LCP.
 
 ```bash
 pnpm build
@@ -44,23 +42,23 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-### Step 3: Connect Your AI Coding Agent
+### Connect AI Agent
 
-- **Google Antigravity:** `agy plugin validate --strict . && agy plugin install .` → `/seo-optimize 127.0.0.1:8000`.
-- **OpenAI Codex:** `seo-web setup codex --scope project --pm pnpm` → `$seo-optimize 127.0.0.1:8000`.
-- **Cursor (`~/.cursor/mcp.json`):** Point `seo-check` to `"command": "seo-web", "args": ["serve"]`.
+- Antigravity: `agy plugin validate --strict . && agy plugin install .` → `/seo-optimize 127.0.0.1:8000`
+- Codex: `seo-web setup codex --scope project --pm pnpm` → `$seo-optimize 127.0.0.1:8000`
+- Cursor (`~/.cursor/mcp.json`): Point `seo-check` to `"command": "seo-web", "args": ["serve"]`
 
 ---
 
-## 3. 5 Hands-On Laravel Demo Scenarios
+## 3. Common Laravel Scenarios
 
-### Demo 1: Fixing Repeated Blade Components & On-Page Metadata
+### 1. Repeated Blade Components & On-Page Metadata
 
-Run `/seo-optimize http://127.0.0.1:8000/services`. `seo_inspect_issue` groups repeated `<x-service-card>` missing `alt` tags and duplicate logo `<h1>` headings so the agent patches `resources/views/layouts/app.blade.php` and `service-card.blade.php` once, adds `<link rel="canonical" href="{{ url()->current() }}">`, and confirms zero regressions.
+Run `/seo-optimize http://127.0.0.1:8000/services`. `seo_inspect_issue` groups repeated `<x-service-card>` missing `alt` tags and duplicate logo `<h1>` headings so `layouts/app.blade.php` and `service-card.blade.php` can be patched once with `<link rel="canonical" href="{{ url()->current() }}">`.
 
-### Demo 2: Inertia.js / Livewire SSR Parity & Safe Blade JSON-LD (2026 Schema)
+### 2. Inertia.js / Livewire SSR Parity & Safe Blade JSON-LD
 
-Check `ssr-meta-parity` and `schema-rich-results` (supporting `SoftwareApplication` for SaaS, `Article`, `Product`, `LocalBusiness`, `Event`, `VideoObject`, `JobPosting`, `Review`, plus HTTP 200 image verification).
+Check `ssr-meta-parity` and `schema-rich-results` (`SoftwareApplication`, `Article`, `Product`, `LocalBusiness`, `Event`, `VideoObject`, `JobPosting`, `Review`, plus HTTP 200 image verification):
 
 ```blade
 {{-- resources/views/layouts/app.blade.php --}}
@@ -86,17 +84,17 @@ Check `ssr-meta-parity` and `schema-rich-results` (supporting `SoftwareApplicati
 @endpush
 ```
 
-### Demo 3: Core Web Vitals (`seo_cwv_trace --inp`) — N+1 TTFB, Vite Assets & Livewire INP
+### 3. Core Web Vitals (`seo_cwv_trace --inp`)
 
-- **`ttfb`:** Replace lazy-loaded Eloquent queries with `->with([...])` eager loading and Redis `Cache::remember(...)`.
-- **`load-delay` / `media-optimization`:** Remove `loading="lazy"` from hero `<img>`, add `fetchpriority="high"` + `<link rel="preload" as="image">`, and convert >200KB images to WebP/AVIF.
-- **`inpBreakdown` & `clsCulprits`:** Optimize heavy Livewire/Alpine click handlers and lock `width`/`height` or `aspect-ratio` on shifting Blade sections.
+- `ttfb`: Replace lazy-loaded Eloquent queries with `->with([...])` eager loading and Redis `Cache::remember(...)`.
+- `load-delay` / `media-optimization`: Remove `loading="lazy"` from hero `<img>`, add `fetchpriority="high"` + `<link rel="preload" as="image">`, and convert >200KB images to WebP/AVIF.
+- `inpBreakdown` & `clsCulprits`: Optimize heavy Livewire/Alpine click handlers and lock `width`/`height` or `aspect-ratio` on shifting Blade sections.
 
-### Demo 4: Site-Wide Crawl (`spatie/laravel-sitemap`), Redirect Chains & `--render-js`
+### 4. Site-Wide Crawl (`spatie/laravel-sitemap`) & Redirect Chains
 
-Run `seo-web crawl http://127.0.0.1:8000 --max-pages 100 --concurrency 5 --fail-on-issues` (add `--render-js` for CSR Inertia apps) to remove soft-deleted 404 URLs from `sitemap.xml`, collapse `http → https → www` redirect chains into a single 301 hop, append pagination suffixes (`- Page {{ $items->currentPage() }}`), and verify `hreflang` reciprocity.
+Run `seo-web crawl http://127.0.0.1:8000 --max-pages 100 --concurrency 5 --fail-on-issues` (add `--render-js` for CSR Inertia apps) to remove soft-deleted 404 URLs from `sitemap.xml`, collapse `http → https → www` redirect chains into one 301 hop, append pagination suffixes (`- Page {{ $items->currentPage() }}`), and verify `hreflang` reciprocity.
 
-### Demo 5: Laravel 11+ `SecurityHeadersMiddleware` & Multi-Tenant `robots.txt` / `llms.txt`
+### 5. `SecurityHeadersMiddleware` & Multi-Tenant `robots.txt`
 
 ```php
 <?php
@@ -138,7 +136,7 @@ For Multi-Tenant SaaS, remove static `public/robots.txt` and `public/sitemap.xml
 
 ---
 
-## 4. Quick CLI Commands for Laravel
+## 4. Quick CLI Commands
 
 ```bash
 seo-web doctor
@@ -153,11 +151,11 @@ seo-web export <auditId> --format action-plan -o ACTION-PLAN.md
 
 ---
 
-## 5. Laravel Troubleshooting
+## 5. Troubleshooting
 
-| Symptom | Root Cause in Laravel | Fix |
+| Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| Low text-to-HTML ratio or CLS spikes | **Laravel Debugbar / Telescope / Ignition** enabled locally. | Set `DEBUGBAR_ENABLED=false` and `APP_DEBUG=false` when benchmarking. |
-| Many `429 Too Many Requests` during crawl | Laravel `throttle` middleware rate-limiting requests. | Lower `--concurrency 2 --delay 250` or exempt staging/CI IPs on public GET routes. |
-| `canonical` or `og:image` points to `http://localhost` on staging | Stale `APP_URL` or missing `TrustProxies` behind Nginx/Cloudflare. | Update `APP_URL`, configure `$middleware->trustProxies(at: '*')` in `bootstrap/app.php`, and run `php artisan config:cache`. |
+| Low text-to-HTML ratio or CLS spikes | Laravel Debugbar / Telescope / Ignition enabled locally. | Set `DEBUGBAR_ENABLED=false` and `APP_DEBUG=false` when benchmarking. |
+| `429 Too Many Requests` during crawl | Laravel `throttle` middleware rate-limiting requests. | Lower `--concurrency 2 --delay 250` or exempt staging/CI IPs on public GET routes. |
+| `canonical` or `og:image` points to `http://localhost` | Stale `APP_URL` or missing `TrustProxies` behind Nginx/Cloudflare. | Update `APP_URL`, add `$middleware->trustProxies(at: '*')` in `bootstrap/app.php`, and run `php artisan config:cache`. |
 | `renderBlockingResources` references port `:5173` | Leftover `public/hot` file from `vite dev`. | Stop `vite dev`, delete `public/hot`, and run `pnpm build`. |

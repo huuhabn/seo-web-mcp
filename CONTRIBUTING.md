@@ -1,12 +1,12 @@
 # Contributing to SEO Web MCP
 
-Thank you for your interest in contributing to **SEO Web MCP** (`seo-web-mcp`)!
+Thank you for contributing to SEO Web MCP (`seo-web-mcp`).
 
 ## Prerequisites
 
-- **Node.js** `>= 22.19.0`
-- **pnpm** (`corepack enable` or `npm install -g pnpm`)
-- **Chrome / Chromium** (auto-resolved via Puppeteer or `CHROME_PATH`)
+- Node.js `>= 22.19.0`
+- pnpm (`corepack enable` or `npm install -g pnpm`)
+- Chrome / Chromium (auto-resolved via Puppeteer or `CHROME_PATH`)
 
 ## Local Development Setup
 
