@@ -31,6 +31,8 @@ import { startMcpServer } from "../mcp/server.js";
 import { compareSeoAudits } from "../normalizer/comparator.js";
 import { inspectSeoIssue } from "../normalizer/inspector.js";
 import { buildRankReport, runRankCheck } from "../rank/analyzer.js";
+import { parseReportInput } from "../reports/adapters.js";
+import { exportUnifiedReport, REPORT_FORMATS } from "../reports/export.js";
 import { CategoryEnum } from "../schemas/audit.schema.js";
 import type { RankDevice, RankProvider } from "../schemas/rank.schema.js";
 import { runWordPressRestAction } from "../wordpress/client.js";
@@ -439,6 +441,25 @@ export function createCliProgram(): Command {
         }
       }
     );
+
+  program.command("report")
+    .description("Generate or export a versioned report from local JSON")
+    .command("export <input>")
+    .description("Export a ReportDocument or a source request")
+    .requiredOption("-f, --format <format>", REPORT_FORMATS.join(" | "))
+    .requiredOption("-o, --output <path>", "Create the report at this path")
+    .action(async (input: string, options: { format: string; output: string }) => {
+      const format = REPORT_FORMATS.find(format => format === options.format);
+      if (!format) throw new Error(`Unsupported report format: ${options.format}`);
+      const report = parseReportInput(JSON.parse(await fs.readFile(input, "utf8")));
+      try {
+        const content = await exportUnifiedReport(report, format);
+        await fs.writeFile(options.output, content, { flag: "wx" });
+        process.stdout.write(JSON.stringify({ id: report.id, format, outputPath: options.output }) + "\n");
+      } finally {
+        if (format === "pdf") await browserPool.close();
+      }
+    });
 
   // P1: Git Branch Baseline subcommands
   const baselineCmd = program

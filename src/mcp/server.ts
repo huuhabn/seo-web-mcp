@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
 import {
   diffAgainstSeoBaseline,
   listSeoBaselines,
@@ -22,6 +23,8 @@ import { runSeoLighthouseAudit } from "../lighthouse/runner.js";
 import { compareSeoAudits } from "../normalizer/comparator.js";
 import { inspectSeoIssue } from "../normalizer/inspector.js";
 import { buildRankReport, runRankCheck } from "../rank/analyzer.js";
+import { parseReportInput } from "../reports/adapters.js";
+import { exportUnifiedReport, REPORT_FORMATS } from "../reports/export.js";
 import {
   InspectIssueInputSchema,
   SeoAuditInputSchema,
@@ -78,6 +81,27 @@ export async function startMcpServer(options: McpServerOptions = {}) {
     name: "seo-web-mcp",
     version: PACKAGE_VERSION,
   });
+
+  if (!options.slim) {
+    server.registerTool("seo_unified_report_export", {
+      title: "Export unified SEO report",
+      description: "Builds a report from supplied JSON and returns its content. PDF content uses base64 encoding.",
+      inputSchema: { report: z.record(z.unknown()), format: z.enum(REPORT_FORMATS) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    }, async ({ report, format }) => {
+      try {
+        const document = parseReportInput(report);
+        const result = await exportUnifiedReport(document, format);
+        const output = typeof result === "string"
+          ? { id: document.id, format, encoding: "utf8", content: result }
+          : { id: document.id, format, encoding: "base64", content: Buffer.from(result).toString("base64") };
+        return { structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { isError: true, content: [{ type: "text", text: message }] };
+      }
+    });
+  }
 
   server.registerTool(
     "seo_lighthouse_audit",

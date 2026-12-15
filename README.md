@@ -165,6 +165,8 @@ seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-
 
 ## Documentation
 
+- [Unified reports](docs/unified-reports.md) covers report inputs and HTML, PDF, CSV and JSON exports.
+
 - Bilingual Index: [`docs/README.md`](./docs/README.md) · English: [`docs/en/README.md`](./docs/en/README.md) · Tiếng Việt: [`docs/vi/README.md`](./docs/vi/README.md)
 - CLI, Setup & Prompts: [`docs/en/USAGE_AND_PROMPTS.md`](./docs/en/USAGE_AND_PROMPTS.md)
 - Rank Tracking & SEO Writing: [`docs/en/RANK_AND_WRITE_DEMO.md`](./docs/en/RANK_AND_WRITE_DEMO.md)
