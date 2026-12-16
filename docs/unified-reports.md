@@ -1,6 +1,10 @@
 # Unified reports
 
-Use `seo-web report export` to render a versioned report. The existing `seo-web export` and `seo_export_report` interfaces continue to serve cached Lighthouse reports in their legacy formats.
+Use `seo-web report export` to build a versioned report from saved SEO results. The existing `seo-web export` command and `seo_export_report` MCP tool serve cached Lighthouse reports.
+
+## Generate a report
+
+Save the [example request](#example-request) as `request.json`, then run these commands with a build that includes unified reports. From a source checkout, run `pnpm install --frozen-lockfile` and `pnpm build`, then replace `seo-web` with `node bin/seo-web.mjs`.
 
 ```bash
 seo-web report export request.json --format json --output report.json
@@ -10,36 +14,65 @@ seo-web report export report.json --format metrics-csv --output metrics.csv
 seo-web report export report.json --format issues-csv --output issues.csv
 ```
 
-The command creates an output file at a new path. Open HTML from the filesystem. The HTML includes its data, styles and controls, and its content security policy prevents network requests. PDF requires a compatible Chromium. You can set `CHROME_PATH` to a verified installation or use the browser installed by Puppeteer. The PDF prints all issue entries, including details. The screen filters apply to the interactive issue list.
+Choose a new output path for each export. HTML includes its data, styles, and controls and renders offline. Opening it directly from disk requires a browser that allows local file URLs. PDF requires Chromium. Use the browser installed by Puppeteer or set `CHROME_PATH` to your Chromium executable. PDF includes all issue entries and details. Screen filters apply to the interactive HTML view.
 
 ## Input
 
-Supply a version 1 report document or a request with `metadata` and an array of `sources`. For a request, insert existing engine output under each source’s `data` key. Source engines include `audit`, `crawl`, `cwv`, `gsc`, `rank`, `comparison`, and `content`. The GSC adapter accepts URL inspections and indexing/rich-result audit groups. The rank adapter accepts rank check outputs. The content adapter accepts content scores. Historical observations come from multiple dated, comparable source results supplied by the caller.
+Supply a version 1 report document or a request with `metadata` and an array of `sources`. Put each source's saved output under `data`.
+
+| Engine | Input |
+| --- | --- |
+| `audit` | Normalized Lighthouse and SEO Pro audit result |
+| `crawl` | Site crawl audit result |
+| `cwv` | Core Web Vitals trace result |
+| `gsc` | URL Inspection result or Search Console audit with indexing and rich-result groups |
+| `rank` | Rank check result |
+| `comparison` | Audit comparison result |
+| `content` | Content score result |
+
+Report types are `technical-audit`, `wordpress-verification`, `monthly`, and `executive-summary`. Supply multiple dated, comparable observations to show history. For branding, set `metadata.branding.name` and optionally provide a base64 data URL for a PNG, JPEG, or WebP logo as `metadata.branding.logo`.
+
+### Example request
+
+This synthetic technical audit example runs without fetching a site.
 
 ```json
 {
   "metadata": {
-    "id": "example-december",
-    "type": "monthly",
+    "id": "example-audit",
+    "type": "technical-audit",
     "project": { "id": null, "site": "https://example.test", "name": "Example project" },
     "generatedAt": "2026-12-31T12:00:00.000Z",
     "scope": {
       "targets": ["https://example.test"],
-      "window": { "start": "2026-12-01T00:00:00.000Z", "end": "2026-12-31T00:00:00.000Z" }
+      "window": null
     }
   },
   "sources": [
     {
-      "engine": "cwv",
-      "id": "lab-run-1",
+      "engine": "audit",
+      "id": "aud_20261230_a1b2c3",
       "observedAt": "2026-12-30T15:00:00.000Z",
-      "data": {}
+      "data": {
+        "auditId": "aud_20261230_a1b2c3",
+        "meta": {
+          "finalUrl": "https://example.test",
+          "mode": "navigation",
+          "device": "mobile",
+          "httpStatus": 200,
+          "redirectHops": 0,
+          "durationMs": 800
+        },
+        "scores": { "seo": 75, "a11y": null },
+        "stats": { "passed": 3, "critical": 0, "warning": 0, "errors": 0 },
+        "issues": []
+      }
     }
   ]
 }
 ```
 
-Replace the empty `data` object with a valid CWV trace result. Other report types are `technical-audit`, `wordpress-verification`, and `executive-summary`. Optional `metadata.branding` supports `name` and a base64 data URL for a PNG, JPEG or WebP logo. The logo must already be available to the caller. The report does not fetch it.
+## Verify a fix
 
 For fix verification, a comparison source can supply `comparison.baseline` and `comparison.target`. Each describes the actual run with `auditId`, `engineVersion`, `mode`, `device`, `settingsId` and `assessedRules`. Provide the same settings identifier only for equivalent configurations. The report shows verified comparison changes only when the page and settings match and both runs assessed the rule. Legacy outputs without equivalent run context still display their source scores with an explanation.
 

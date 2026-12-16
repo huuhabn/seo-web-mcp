@@ -5,7 +5,6 @@
   Công cụ kiểm toán và tối ưu SEO tự động cho AI Agent, CI/CD, WordPress và GSC.
 
   [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
-  ![Version](https://img.shields.io/badge/version-1.7.1-blue)
   ![License](https://img.shields.io/badge/license-MIT-green)
 
   [English](./README.md) | **Tiếng Việt**
@@ -44,6 +43,7 @@ Hỗ trợ `npm` và `pnpm`, đóng gói cho Google Antigravity, OpenAI Codex, C
 | `seo_cwv_trace` | Đo TTFB, FCP, 4 pha LCP, CLS culprits, Lab INP, render-blocking và CrUX p75. | Đầy đủ |
 | `seo_crawl_audit` | Crawl `sitemap.xml` (tĩnh hoặc `--render-js`): trùng lặp, orphan pages, redirect chain/loop, 4xx/5xx, `hreflang`. | Đầy đủ |
 | `seo_export_report` | Xuất `auditId` sang SARIF 2.1.0, Markdown checklist, P0–P3 `ACTION-PLAN.md` hoặc HTML. | Đầy đủ |
+| `seo_unified_report_export` | Xuất [báo cáo tổng hợp](docs/unified-reports.md) sang HTML, PDF, CSV hoặc JSON. | Đầy đủ |
 | `seo_baseline` | Lưu, liệt kê và so sánh baseline theo Git branch tại `.seo-check/baselines/`. | Đầy đủ |
 | `seo_wp_rest` | WordPress REST fallback: `resolve-url`, `update-seo-meta`, `update-media-alt`, `inspect-blocks`. | Đầy đủ |
 | `seo_gsc_inspect_urls` | Kiểm tra hàng loạt GSC URL Inspection API có chặn quota ngày và cache đĩa. | Đầy đủ |

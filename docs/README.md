@@ -2,7 +2,13 @@
 
 [English (`en/`)](./en/README.md) | [Tiếng Việt (`vi/`)](./vi/README.md)
 
-Bilingual documentation for `seo-web-mcp` covering CLI usage, 17 MCP tools, 6 Agent Skills, keyword rank tracking, SEO article writing, Next.js, Laravel, WordPress, and Google Search Console (GSC).
+Bilingual documentation for `seo-web-mcp` covering the CLI, MCP tools, agent skills, rank tracking, SEO writing, Next.js, Laravel, WordPress, and Google Search Console.
+
+## Reporting
+
+- [Unified reports](unified-reports.md) explains how to generate and export a report.
+- [Implementation status](implementation-status.md) records acceptance results and how to reproduce them.
+- [Architecture](reporting-architecture.md) and [threat model](reporting-threat-model.md) cover reporting and monitoring design.
 
 ---
 
@@ -13,6 +19,10 @@ docs/
 ├── README.md                     # Bilingual index
 ├── WP_MCP_AUTH_TOKEN.md          # WordPress MCP token setup (macOS / CI)
 ├── codex-config.example.toml     # Shared OpenAI Codex MCP config
+├── unified-reports.md           # Report inputs and exports
+├── implementation-status.md     # Acceptance evidence
+├── reporting-architecture.md    # Architecture decisions
+├── reporting-threat-model.md    # Reporting and monitoring trust boundaries
 ├── en/                           # English documentation
 │   ├── README.md
 │   ├── USAGE_AND_PROMPTS.md

@@ -94,6 +94,7 @@ Add `"--slim"` to `args` to register only `seo_lighthouse_audit` and `seo_inspec
 | `seo_cwv_trace` | TTFB, FCP, 4-phase LCP, CLS culprits, Lab INP (`measureInp: true`), render-blocking assets, CrUX p75. | Full |
 | `seo_crawl_audit` | Crawl `sitemap.xml` (static or `renderJs: true`): duplicates, orphans, redirects, 4xx/5xx, `hreflang`. | Full |
 | `seo_export_report` | Export `auditId` to SARIF 2.1.0, Markdown checklist, P0–P3 `ACTION-PLAN.md`, or HTML. | Full |
+| `seo_unified_report_export` | Export a [unified report](../unified-reports.md) as HTML, PDF, CSV, or JSON. | Full |
 | `seo_baseline` | Save, list, and diff baselines by Git branch in `.seo-check/baselines/`. | Full |
 | `seo_wp_rest` | WordPress REST fallback: `resolve-url`, `update-seo-meta`, `update-media-alt`, `inspect-blocks`. | Full |
 | `seo_gsc_inspect_urls` | Quota-guarded batch GSC URL Inspection API (2,000/day/site + daily disk cache). | Full |

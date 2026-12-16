@@ -2,7 +2,7 @@
 
 **English** | [Tiếng Việt](../vi/README.md) | [Docs Hub](../README.md)
 
-Setup, CLI reference, 17 MCP tools, 6 Agent Skills, and practical guides for Rank Tracking, SEO Writing, Next.js, Laravel, WordPress, and Google Search Console.
+Setup, CLI reference, 18 MCP tools, 6 Agent Skills, and practical guides for Rank Tracking, SEO Writing, Next.js, Laravel, WordPress, and Google Search Console.
 
 ---
 

@@ -2,7 +2,7 @@
 
 [English](../en/README.md) | **Tiếng Việt** | [Mục lục gốc](../README.md)
 
-Hướng dẫn cài đặt, tham chiếu CLI `seo-web`, 17 MCP tools, 6 Agent Skills và demo thực tế cho từng nền tảng.
+Hướng dẫn cài đặt, tham chiếu CLI `seo-web`, 18 MCP tools, 6 Agent Skills và demo thực tế cho từng nền tảng.
 
 ---
 

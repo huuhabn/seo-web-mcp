@@ -94,6 +94,7 @@ Thêm `"--slim"` vào `args` nếu chỉ muốn dùng 2 tool cốt lõi (`seo_li
 | `seo_cwv_trace` | Đo TTFB, FCP, 4 pha LCP, CLS culprits, Lab INP (`measureInp: true`), render-blocking và CrUX p75. | Đầy đủ |
 | `seo_crawl_audit` | Crawl `sitemap.xml` (tĩnh hoặc `renderJs: true`): trùng lặp, orphan pages, redirect chain/loop, 4xx/5xx, `hreflang`. | Đầy đủ |
 | `seo_export_report` | Xuất `auditId` sang SARIF 2.1.0, Markdown checklist, P0–P3 `ACTION-PLAN.md` hoặc HTML. | Đầy đủ |
+| `seo_unified_report_export` | Xuất [báo cáo tổng hợp](../unified-reports.md) sang HTML, PDF, CSV hoặc JSON. | Đầy đủ |
 | `seo_baseline` | Lưu, liệt kê và so sánh baseline theo Git branch tại `.seo-check/baselines/`. | Đầy đủ |
 | `seo_wp_rest` | WordPress REST fallback: `resolve-url`, `update-seo-meta`, `update-media-alt`, `inspect-blocks`. | Đầy đủ |
 | `seo_gsc_inspect_urls` | Gọi hàng loạt GSC URL Inspection API (Quota Guard 2.000/ngày + cache đĩa). | Đầy đủ |

@@ -5,7 +5,6 @@
   Automated SEO audit and remediation for AI agents, CI/CD, WordPress, and GSC.
 
   [![npm version](https://img.shields.io/npm/v/seo-web-mcp)](https://www.npmjs.com/package/seo-web-mcp)
-  ![Version](https://img.shields.io/badge/version-1.7.1-blue)
   ![License](https://img.shields.io/badge/license-MIT-green)
 
   **English** | [Tiếng Việt](./README.vi.md)
@@ -44,6 +43,7 @@ Supports `npm` and `pnpm`, packaged for Google Antigravity, OpenAI Codex, Claude
 | `seo_cwv_trace` | Lab TTFB, FCP, 4-phase LCP, CLS culprits, Lab INP, render-blocking assets, CrUX p75. | Full |
 | `seo_crawl_audit` | Concurrent `sitemap.xml` crawl (static or `--render-js`): duplicates, orphans, redirects, 4xx/5xx, `hreflang`. | Full |
 | `seo_export_report` | Export `auditId` to SARIF 2.1.0, Markdown checklist, P0–P3 `ACTION-PLAN.md`, or HTML. | Full |
+| `seo_unified_report_export` | Export a [unified report](docs/unified-reports.md) as HTML, PDF, CSV, or JSON. | Full |
 | `seo_baseline` | Save, list, and diff SEO baselines by Git branch in `.seo-check/baselines/`. | Full |
 | `seo_wp_rest` | WordPress REST fallback: `resolve-url`, `update-seo-meta`, `update-media-alt`, `inspect-blocks`. | Full |
 | `seo_gsc_inspect_urls` | Quota-guarded batch GSC URL Inspection API with daily disk cache. | Full |
@@ -166,7 +166,6 @@ seo-web export <auditId> --format sarif --source-file src/app/layout.tsx -o seo-
 ## Documentation
 
 - [Unified reports](docs/unified-reports.md) covers report inputs and HTML, PDF, CSV and JSON exports.
-
 - Bilingual Index: [`docs/README.md`](./docs/README.md) · English: [`docs/en/README.md`](./docs/en/README.md) · Tiếng Việt: [`docs/vi/README.md`](./docs/vi/README.md)
 - CLI, Setup & Prompts: [`docs/en/USAGE_AND_PROMPTS.md`](./docs/en/USAGE_AND_PROMPTS.md)
 - Rank Tracking & SEO Writing: [`docs/en/RANK_AND_WRITE_DEMO.md`](./docs/en/RANK_AND_WRITE_DEMO.md)

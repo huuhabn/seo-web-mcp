@@ -1,6 +1,6 @@
 # Implementation status
 
-Baseline commit: `85eec5b628fb9980ec3dcb6ac7867b2da7140ab7` (`main`, package and CLI 1.7.3). Baseline verification ran on Debian 13.7, Linux x86_64, Node 24.22.3, pnpm 11.25.0, Vitest 3.2.7 and system Chromium 156.0.8078.79. Evidence below identifies worktree changes until an implementation commit exists.
+The baseline is commit `85eec5b628fb9980ec3dcb6ac7867b2da7140ab7` on `main` with package and CLI version 1.7.3. Verification used Debian 13.7 on Linux x86_64, Node 24.22.3, pnpm 11.25.0, Vitest 3.2.7, and system Chromium 156.0.8078.79.
 
 ## Phase 0
 
@@ -54,11 +54,11 @@ Live credentials, paid APIs and production writes were outside this baseline. No
 - Files changed and evidence: [reporting threat model](reporting-threat-model.md).
 - Static review covers redirects, DNS and browser subrequests, local targets, report injection, provider secrets, file and artifact access, WordPress and GSC writes. This accepts the threat model. Implementation and verification of its controls remain with the affected phases.
 
-Phase 0 gate: cleared on the verified baseline and recorded contract inventory.
+Phase 0 passed on the verified baseline with the contract inventory recorded.
 
 ## Phase 1
 
-Implementation is in the worktree based on `85eec5b628fb9980ec3dcb6ac7867b2da7140ab7`. All evidence uses synthetic fixtures and system Chromium. Browser and loopback runs used approved local execution where the default shell sandbox blocked the browser or listener.
+The implementation was published in [commit `3c918c5`](https://github.com/huuhabn/seo-web-mcp/commit/3c918c5ec4e643d916144152d26d531037ce163d). Nine tasks passed acceptance. RPT-07 still requires a direct offline `file:` check. Verification used synthetic fixtures and system Chromium. Browser and loopback runs used approved local execution where the default shell sandbox blocked the browser or listener.
 
 | Executed command | Exit | Observed result |
 | --- | ---: | --- |
@@ -73,7 +73,15 @@ Implementation is in the worktree based on `85eec5b628fb9980ec3dcb6ac7867b2da714
 | `PUPPETEER_SKIP_DOWNLOAD=true npm --cache /tmp/seo-web-mcp-npm-cache --prefix /workspace/scratch/seo-web-phase1-package-final/install install --no-audit --no-fund /workspace/scratch/seo-web-phase1-package-final/seo-web-mcp-1.7.3.tgz` | 0 | Installed 289 production packages in an isolated directory. An offline install attempt exited 1 because npm lacked registry metadata. |
 | Installed `seo-web export --help`, `seo-check --version`, `seo-web-mcp report export … -f html -o …` and `cmp` | 0 | All three aliases resolved. The installed package generated HTML byte-for-byte identical to the worktree export. |
 
-Artifacts from the final run are in `/workspace/scratch/seo-web-phase1-final/`. This folder contains `request.json`, `report.json`, `report.html`, `report.pdf`, `issues.csv`, `metrics.csv`, four HTML layouts, desktop and mobile screenshots, and print evidence.
+The original evidence was saved to `/workspace/scratch/seo-web-phase1-final/` in the verification workspace. To regenerate the synthetic request, reports, CSV files, and desktop and mobile screenshots from a checkout with dependencies installed, run the following commands with a compatible Chromium. Adjust `CHROME_PATH` for your installation.
+
+```bash
+pnpm build
+output_dir=$(mktemp -d)
+CHROME_PATH=/usr/bin/chromium node --import tsx scripts/verify-report.mts "$output_dir"
+```
+
+The script logs whether direct local file navigation succeeded or Chromium blocked it. Only a successful direct open provides the remaining RPT-07 evidence.
 
 | Task and status | Files and acceptance evidence | Known limitations and decisions |
 | --- | --- | --- |
@@ -88,8 +96,8 @@ Artifacts from the final run are in `/workspace/scratch/seo-web-phase1-final/`. 
 | RPT-09 **ACCEPTED** | `src/reports/document.ts`, `report-ui/main.tsx` and final HTML artifacts. Browser checked all four report titles with the shared component and configured brand. Tests reject remote and SVG branding URLs. | Monthly history can use supplied fixture observations. |
 | RPT-10 **ACCEPTED** | `src/cli/commands.ts`, `src/mcp/server.ts`, `package.json`, `pnpm-lock.yaml`, `docs/unified-reports.md`. Legacy export regression tests, MCP smoke test, minimum Node CLI check and isolated tarball installation passed. | Local installation was tested from a tarball. No package was published. |
 
-Phase 1 gate remains open because direct `file:` navigation is unverified. Phase 2 is gated on Phase 1 acceptance.
+Phase 1 acceptance is pending the direct `file:` check. Phase 2 starts after Phase 1 acceptance.
 
 ## Later phases
 
-MON-01 through MON-10, UI-01 through UI-10, and Phase 4 hardening and release tasks are NOT_STARTED. Phase 1 acceptance gates monitoring implementation.
+MON-01 through MON-10, UI-01 through UI-10, and Phase 4 hardening and release tasks are NOT_STARTED.
